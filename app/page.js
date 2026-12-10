@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 
-const UNCLE_WHATSAPP_NUMBER = "254741245804"; // Replace with uncle's WhatsApp number (2547XXXXXXXX)
+const UNCLE_WHATSAPP_NUMBER = "254741245804";
 const MPESA_PAYMENT_INFO =
   "M-Pesa Send Money: 0722 550 361 (Douglas Kathurima) — enter your M-Pesa code below or pay on delivery.";
 
@@ -423,4 +423,7 @@ export default function Home() {
                       <div className="flex justify-between font-bold text-sm border-t pt-1 text-gray-900">
                         <span>Total:</span>
                         <span>KES {totalAmount.toLocaleString()}</span>
-                    
+                      </div>
+                    </div>
+
+             
