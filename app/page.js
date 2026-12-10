@@ -2,9 +2,9 @@
 
 import React, { useState } from 'react';
 
-const UNCLE_WHATSAPP_NUMBER = '254741245804'; // Replace with uncle's WhatsApp number (2547XXXXXXXX)
+const UNCLE_WHATSAPP_NUMBER = "254741245804"; // Replace with uncle's WhatsApp number (2547XXXXXXXX)
 const MPESA_PAYMENT_INFO =
-  'M-Pesa Send Money: 0722 550 361 (Douglas Kathurima) — enter your M-Pesa code below or pay on delivery.';
+  "M-Pesa Send Money: 0722 550 361 (Douglas Kathurima) — enter your M-Pesa code below or pay on delivery.";
 
 const PRODUCTS = [
   { id: 1, name: 'Multi Collagen Peptides (454g)', category: 'Supplements', price: 3200, oldPrice: 3800, badge: '-16%', tag: 'Collagen Peptides' },
