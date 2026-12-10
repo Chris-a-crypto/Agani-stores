@@ -2,6 +2,10 @@
 
 import React, { useState } from 'react';
 
+const UNCLE_WHATSAPP_NUMBER = '254741245804'; // Replace with uncle's WhatsApp number (2547XXXXXXXX)
+const MPESA_PAYMENT_INFO =
+  'M-Pesa Send Money: 0722 550 361 (Douglas Kathurima) — enter your M-Pesa code below or pay on delivery.';
+
 const PRODUCTS = [
   { id: 1, name: 'Multi Collagen Peptides (454g)', category: 'Supplements', price: 3200, oldPrice: 3800, badge: '-16%', tag: 'Collagen Peptides' },
   { id: 2, name: 'Wins Town Slim Plus Fat Burner', category: 'Supplements', price: 1800, oldPrice: 2200, badge: '-18%', tag: 'Slim Plus' },
@@ -74,6 +78,24 @@ export default function Home() {
   const totalAmount = subtotal + (cart.length > 0 ? selectedZone.fee : 0);
   const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
 
+  const buildWhatsAppLink = (orderData) => {
+    const itemsText = (orderData.items || [])
+      .map((i) => `- ${i.qty}x ${i.name} (KES ${(i.price * i.qty).toLocaleString()})`)
+      .join('%0A');
+
+    const text =
+      `*NEW ORDER - AGANI STORES*%0A` +
+      `Customer: ${encodeURIComponent(orderData.customer_name)}%0A` +
+      `Phone: ${encodeURIComponent(orderData.customer_phone)}%0A` +
+      `Dispatch Hub: ${encodeURIComponent(orderData.origin_hub)}%0A` +
+      `Delivery Zone: ${encodeURIComponent(orderData.delivery_area)} (KES ${orderData.delivery_fee})%0A` +
+      `Items:%0A${itemsText}%0A` +
+      `Total: *KES ${Number(orderData.total_amount || 0).toLocaleString()}*%0A` +
+      `M-Pesa Ref: ${encodeURIComponent(orderData.payment_reference || 'None')}`;
+
+    return `https://wa.me/${UNCLE_WHATSAPP_NUMBER}?text=${text}`;
+  };
+
   const handleCheckout = async (e) => {
     e.preventDefault();
     setErrorMsg('');
@@ -128,6 +150,25 @@ export default function Home() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleQuickWhatsApp = () => {
+    if (!customerName.trim() || !customerPhone.trim()) {
+      setErrorMsg('Please enter your name and phone number first to send via WhatsApp.');
+      return;
+    }
+    setErrorMsg('');
+    const previewOrder = {
+      customer_name: customerName.trim(),
+      customer_phone: customerPhone.trim(),
+      origin_hub: originHub,
+      delivery_area: selectedZone.label,
+      delivery_fee: selectedZone.fee,
+      items: cart.map((i) => ({ id: i.id, name: i.name, qty: i.qty, price: i.price })),
+      total_amount: totalAmount,
+      payment_reference: mpesaCode.trim() || 'Pay via M-Pesa / On Delivery',
+    };
+    window.open(buildWhatsAppLink(previewOrder), '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -244,7 +285,7 @@ export default function Home() {
               </div>
 
               {orderSuccess ? (
-                <div className="mt-6 bg-green-50 border border-green-200 rounded-lg p-4 text-sm text-green-900 space-y-2">
+                <div className="mt-6 bg-green-50 border border-green-200 rounded-lg p-4 text-sm text-green-900 space-y-2.5">
                   <p className="font-bold text-base text-green-700">Order Confirmed & Saved!</p>
                   <p>
                     Thank you, <strong>{orderSuccess.customer_name}</strong>. Your order for{' '}
@@ -254,12 +295,20 @@ export default function Home() {
                   <p className="text-xs text-green-700">
                     Delivery: {orderSuccess.delivery_area}
                   </p>
+                  <a
+                    href={buildWhatsAppLink(orderSuccess)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-center w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded text-xs uppercase"
+                  >
+                    Send Order Receipt on WhatsApp
+                  </a>
                   <button
                     onClick={() => {
                       setOrderSuccess(null);
                       setCartOpen(false);
                     }}
-                    className="mt-3 w-full bg-green-600 text-white font-bold py-2 rounded"
+                    className="w-full bg-gray-800 text-white font-bold py-2 rounded text-xs"
                   >
                     Continue Shopping
                   </button>
@@ -310,7 +359,7 @@ export default function Home() {
                     </div>
 
                     <div>
-                      <label className="block font-semibold mb-1">M-Pesa Phone Number *</label>
+                      <label className="block font-semibold mb-1">M-Pesa / WhatsApp Phone *</label>
                       <input
                         type="tel"
                         required
@@ -348,17 +397,17 @@ export default function Home() {
                       </select>
                     </div>
 
-                    <div className="bg-orange-50 border border-orange-200 rounded p-2.5">
-                      <p className="font-bold text-orange-800">M-Pesa Payment (Optional Now)</p>
-                      <p className="text-[11px] text-gray-600 mt-0.5">
-                        Enter M-Pesa confirmation code if already paid, or leave blank to pay via STK Push / on delivery.
+                    <div className="bg-orange-50 border border-orange-200 rounded p-2.5 space-y-1.5">
+                      <p className="font-bold text-orange-800">M-Pesa Payment Info</p>
+                      <p className="text-[11px] text-gray-700 leading-relaxed">
+                        {MPESA_PAYMENT_INFO}
                       </p>
                       <input
                         type="text"
                         value={mpesaCode}
                         onChange={(e) => setMpesaCode(e.target.value)}
-                        placeholder="e.g. SLK89X21P (Optional)"
-                        className="w-full border rounded px-2.5 py-1.5 mt-1.5 bg-white uppercase"
+                        placeholder="M-Pesa Code e.g. SLK89X21P (Optional)"
+                        className="w-full border rounded px-2.5 py-1.5 bg-white uppercase"
                       />
                     </div>
 
@@ -374,28 +423,4 @@ export default function Home() {
                       <div className="flex justify-between font-bold text-sm border-t pt-1 text-gray-900">
                         <span>Total:</span>
                         <span>KES {totalAmount.toLocaleString()}</span>
-                      </div>
-                    </div>
-
-                    {errorMsg && (
-                      <p className="text-red-600 font-semibold text-xs">{errorMsg}</p>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 text-white font-bold py-3 rounded text-sm uppercase"
-                    >
-                      {submitting ? 'Saving Order...' : `Place Order (KES ${totalAmount.toLocaleString()})`}
-                    </button>
-                  </form>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-  
+                    
