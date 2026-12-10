@@ -2,9 +2,9 @@
 
 import React, { useState } from 'react';
 
-const UNCLE_WHATSAPP_NUMBER = "254741245804";
+const UNCLE_WHATSAPP_NUMBER = '254741245804';
 const MPESA_PAYMENT_INFO =
-  "M-Pesa Send Money: 0722 550 361 (Douglas Kathurima) — enter your M-Pesa code below or pay on delivery.";
+  'M-Pesa Send Money: 0722 550 361 (Douglas Kathurima) — enter your M-Pesa code below or pay on delivery.';
 
 const PRODUCTS = [
   { id: 1, name: 'Multi Collagen Peptides (454g)', category: 'Supplements', price: 3200, oldPrice: 3800, badge: '-16%', tag: 'Collagen Peptides' },
@@ -151,8 +151,7 @@ export default function Home() {
       setSubmitting(false);
     }
   };
-
-  const handleQuickWhatsApp = () => {
+     const handleQuickWhatsApp = () => {
     if (!customerName.trim() || !customerPhone.trim()) {
       setErrorMsg('Please enter your name and phone number first to send via WhatsApp.');
       return;
@@ -426,4 +425,35 @@ export default function Home() {
                       </div>
                     </div>
 
-             
+                    {errorMsg && (
+                      <p className="text-red-600 font-semibold text-xs">{errorMsg}</p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 text-white font-bold py-3 rounded text-sm uppercase"
+                    >
+                      {submitting
+                        ? 'Saving Order...'
+                        : `Place Order (KES ${totalAmount.toLocaleString()})`}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleQuickWhatsApp}
+                      className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded text-xs uppercase"
+                    >
+                      Send Order via WhatsApp
+                    </button>
+                  </form>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+                }
+              
