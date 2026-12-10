@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 
 const PRODUCTS = [
   { id: 1, name: 'Multi Collagen Peptides (454g)', category: 'Supplements', price: 3200, oldPrice: 3800, badge: '-16%', tag: 'Collagen Peptides' },
@@ -36,7 +36,6 @@ export default function Home() {
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
 
-  // Checkout state
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [originHub, setOriginHub] = useState('Nairobi CBD Hub');
@@ -45,19 +44,6 @@ export default function Home() {
   const [submitting, setSubmitting] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
-  const [supabaseClient, setSupabaseClient] = useState(null);
-
-  useEffect(() => {
-    async function initSupabase() {
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (url && key) {
-        const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-        setSupabaseClient(createClient(url, key));
-      }
-    }
-    initSupabase();
-  }, []);
 
   const filtered = PRODUCTS.filter((p) => {
     const matchCat = category === 'All' || p.category === category;
@@ -99,8 +85,11 @@ export default function Home() {
 
     setSubmitting(true);
     try {
-      if (!supabaseClient) {
-        throw new Error('Database connection not initialized. Check Vercel env variables.');
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+      if (!supabaseUrl || !supabaseKey) {
+        throw new Error('Missing Supabase environment variables in Vercel.');
       }
 
       const orderPayload = {
@@ -115,8 +104,21 @@ export default function Home() {
         payment_status: mpesaCode.trim() ? 'mpesa_submitted' : 'pending_mpesa',
       };
 
-      const { error } = await supabaseClient.from('orders').insert([orderPayload]);
-      if (error) throw error;
+      const res = await fetch(`${supabaseUrl}/rest/v1/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify(orderPayload),
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || 'Failed to save order in Supabase.');
+      }
 
       setOrderSuccess(orderPayload);
       setCart([]);
@@ -130,13 +132,11 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gray-100 text-gray-800 font-sans">
-      {/* Top Promo Bar */}
       <div className="bg-orange-600 text-white text-xs py-1.5 px-4 flex justify-between items-center">
         <span>Same-Day Dispatch from Nairobi CBD & Thika</span>
         <span className="font-semibold">Call / WhatsApp to Order</span>
       </div>
 
-      {/* Header */}
       <header className="bg-white shadow-sm sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="text-2xl font-extrabold tracking-tight">
@@ -168,7 +168,6 @@ export default function Home() {
           </button>
         </div>
 
-        {/* Category Tabs */}
         <div className="max-w-6xl mx-auto px-4 pb-2 flex gap-2 overflow-x-auto">
           {['All', 'Supplements', 'Skincare', 'Gadgets'].map((cat) => (
             <button
@@ -186,7 +185,6 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Product Grid */}
       <main className="max-w-6xl mx-auto px-4 py-6">
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
           {filtered.map((product) => (
@@ -231,7 +229,6 @@ export default function Home() {
         </div>
       </main>
 
-      {/* Cart & Checkout Drawer */}
       {cartOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 flex justify-end">
           <div className="bg-white w-full max-w-md h-full overflow-y-auto p-5 flex flex-col justify-between">
@@ -271,7 +268,6 @@ export default function Home() {
                 <p className="text-gray-500 text-sm mt-8 text-center">Your cart is empty.</p>
               ) : (
                 <>
-                  {/* Cart Items */}
                   <div className="divide-y my-3">
                     {cart.map((item) => (
                       <div key={item.id} className="py-2.5 flex justify-between items-center gap-2">
@@ -300,7 +296,6 @@ export default function Home() {
                     ))}
                   </div>
 
-                  {/* Checkout Form */}
                   <form onSubmit={handleCheckout} className="space-y-3 border-t pt-3 text-xs">
                     <div>
                       <label className="block font-semibold mb-1">Full Name *</label>
@@ -402,5 +397,5 @@ export default function Home() {
       )}
     </div>
   );
-      }
-    
+}
+  
