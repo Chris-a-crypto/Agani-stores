@@ -41,7 +41,6 @@ export async function POST(req) {
 
     const supabaseAdmin = getAdminSupabase();
 
-    // Load store settings for delivery fee if needed
     const { data: settings } = await supabaseAdmin
       .from('store_settings')
       .select('delivery_fee')
@@ -50,7 +49,6 @@ export async function POST(req) {
 
     const deliveryFee = Number(settings?.delivery_fee ?? 0);
 
-    // Fetch current product prices and stock from database (never trust client prices)
     const productIds = [...new Set(items.map((i) => i?.product_id).filter(Boolean))];
     if (productIds.length === 0) {
       return NextResponse.json({ error: 'Invalid cart items.' }, { status: 400 });
@@ -116,7 +114,6 @@ export async function POST(req) {
       return NextResponse.json({ error: orderError.message || 'Failed to place order.' }, { status: 500 });
     }
 
-    // Decrement product stock safely
     for (const item of verifiedItems) {
       await supabaseAdmin
         .from('products')
@@ -131,4 +128,4 @@ export async function POST(req) {
       { status: 500 }
     );
   }
-                                   }
+}
