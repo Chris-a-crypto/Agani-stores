@@ -68,8 +68,7 @@ export default function AdminDashboard() {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  const fetchOrders = useCallback(async () => {
+    const fetchOrders = useCallback(async () => {
     if (!supabaseUrl || !supabaseKey) return;
     setLoading(true);
     try {
@@ -160,8 +159,7 @@ export default function AdminDashboard() {
       setUpdatingId(null);
     }
   };
-
-  const handlePhotoChange = (e) => {
+    const handlePhotoChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setPhotoFile(file);
@@ -241,7 +239,6 @@ export default function AdminDashboard() {
         fetchProducts();
       }
 
-      // Reset form
       setName('');
       setPrice('');
       setOldPrice('');
@@ -327,9 +324,8 @@ export default function AdminDashboard() {
         </div>
       </div>
     );
-  }
-
-  const filteredOrders = orders.filter((o) => {
+      }
+      const filteredOrders = orders.filter((o) => {
     const matchHub = hubFilter === 'All' || o.origin_hub === hubFilter;
     const currentStatus = o.payment_status || 'pending_mpesa';
     const matchStatus = statusFilter === 'All' || currentStatus === statusFilter;
@@ -370,7 +366,6 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Navigation Tabs */}
         <div className="max-w-4xl mx-auto px-4 flex border-t border-gray-800 text-xs font-bold">
           <button
             onClick={() => setActiveTab('orders')}
@@ -397,7 +392,6 @@ export default function AdminDashboard() {
 
       {activeTab === 'orders' ? (
         <main className="max-w-4xl mx-auto px-4 pt-4 space-y-4">
-          {/* Summary Cards */}
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-white rounded-lg p-3.5 shadow-sm border border-gray-100">
               <p className="text-[11px] uppercase font-bold text-gray-400">Showing Orders</p>
@@ -411,7 +405,6 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Filters */}
           <div className="bg-white rounded-lg p-3 shadow-sm border border-gray-100 space-y-2.5 text-xs">
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
               <span className="font-bold text-gray-500 shrink-0">Hub:</span>
@@ -455,7 +448,6 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Orders List */}
           {loading && orders.length === 0 ? (
             <p className="text-center text-sm text-gray-500 py-8">Loading orders from Supabase...</p>
           ) : filteredOrders.length === 0 ? (
@@ -537,4 +529,239 @@ export default function AdminDashboard() {
                       >
                         WhatsApp Buyer
                       </a>
-                
+                      <button
+                        disabled={updatingId === order.id}
+                        onClick={() => updateOrderStatus(order.id, 'paid')}
+                        className="bg-blue-600 text-white font-semibold px-3 py-1.5 rounded disabled:opacity-50"
+                      >
+                        Mark Paid
+                      </button>
+                      <button
+                        disabled={updatingId === order.id}
+                        onClick={() => updateOrderStatus(order.id, 'dispatched')}
+                        className="bg-orange-500 text-white font-semibold px-3 py-1.5 rounded disabled:opacity-50"
+                      >
+                        Mark Dispatched
+                      </button>
+                      <button
+                        disabled={updatingId === order.id}
+                        onClick={() => updateOrderStatus(order.id, 'delivered')}
+                        className="bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded disabled:opacity-50"
+                      >
+                        Mark Delivered
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </main>
+      ) : (
+                        <main className="max-w-4xl mx-auto px-4 pt-4 space-y-4">
+          <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-200">
+            <h2 className="text-base font-extrabold text-gray-900 mb-1">Add New Product</h2>
+            <p className="text-xs text-gray-500 mb-4">
+              Photos are automatically compressed so the store loads fast for buyers.
+            </p>
+
+            <form onSubmit={handleAddProduct} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">Product Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Forever Aloe Vera Gel (1L)"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">Category *</label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-orange-500"
+                  >
+                    <option value="Supplements">Supplements</option>
+                    <option value="Skincare">Skincare</option>
+                    <option value="Gadgets">Gadgets</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">Badge (Optional)</label>
+                  <input
+                    type="text"
+                    value={badge}
+                    onChange={(e) => setBadge(e.target.value)}
+                    placeholder="e.g. NEW or HOT"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">Selling Price (KES) *</label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="e.g. 3800"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-gray-700 mb-1">
+                    Old Price (Optional)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={oldPrice}
+                    onChange={(e) => setOldPrice(e.target.value)}
+                    placeholder="e.g. 4500"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-gray-700 mb-1">
+                  Short Benefit / Tag (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={tag}
+                  onChange={(e) => setTag(e.target.value)}
+                  placeholder="e.g. Digestion & Immunity Boost"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500"
+                />
+              </div>
+
+              <div className="bg-gray-50 p-3 rounded-lg border border-dashed border-gray-300 space-y-2">
+                <label className="block font-bold text-gray-700">
+                  Product Photo (Pick from Phone Gallery)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  className="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-orange-500 file:text-white hover:file:bg-orange-600"
+                />
+
+                {photoPreview && (
+                  <div className="pt-1">
+                    <img
+                      src={photoPreview}
+                      alt="Preview"
+                      className="h-24 w-24 object-cover rounded border border-gray-200"
+                    />
+                  </div>
+                )}
+
+                <div className="pt-1">
+                  <label className="block text-[11px] font-semibold text-gray-500 mb-1">
+                    Or paste image link instead (optional):
+                  </label>
+                  <input
+                    type="url"
+                    value={imageUrlInput}
+                    onChange={(e) => setImageUrlInput(e.target.value)}
+                    placeholder="https://..."
+                    className="w-full border border-gray-300 rounded px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+              </div>
+
+              {productNotice.text && (
+                <div
+                  className={`p-2.5 rounded font-semibold ${
+                    productNotice.type === 'error'
+                      ? 'bg-red-50 text-red-700 border border-red-200'
+                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  }`}
+                >
+                  {productNotice.text}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingProduct}
+                className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-bold py-3 rounded-lg text-sm uppercase tracking-wide"
+              >
+                {savingProduct ? 'Compressing & Saving Product...' : 'Save & Publish Product'}
+              </button>
+            </form>
+          </div>
+
+          <div className="space-y-2.5">
+            <h3 className="text-sm font-extrabold text-gray-900">
+              Uploaded Store Products ({products.length})
+            </h3>
+
+            {loadingProducts && products.length === 0 ? (
+              <p className="text-center text-xs text-gray-500 py-6">Loading products...</p>
+            ) : products.length === 0 ? (
+              <div className="bg-white rounded-lg p-6 text-center text-xs text-gray-500 shadow-sm">
+                No uploaded products yet. Use the form above to add your uncle&apos;s first product!
+              </div>
+            ) : (
+              products.map((prod) => (
+                <div
+                  key={prod.id}
+                  className="bg-white rounded-lg p-3 shadow-sm border border-gray-200 flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {prod.image_url ? (
+                      <img
+                        src={prod.image_url}
+                        alt={prod.name}
+                        className="w-14 h-14 rounded object-cover border border-gray-100 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-14 h-14 rounded bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-400 shrink-0">
+                        No Photo
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-gray-900 truncate">{prod.name}</p>
+                      <p className="text-gray-500">{prod.category}</p>
+                      <p className="font-extrabold text-orange-600 mt-0.5">
+                        KES {Number(prod.price || 0).toLocaleString()}
+                        {prod.old_price ? (
+                          <span className="text-gray-400 line-through font-normal ml-1.5">
+                            KES {Number(prod.old_price).toLocaleString()}
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    disabled={deletingProductId === prod.id}
+                    onClick={() => handleDeleteProduct(prod.id, prod.name)}
+                    className="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-3 py-1.5 rounded border border-red-200 shrink-0 disabled:opacity-50"
+                  >
+                    {deletingProductId === prod.id ? '...' : 'Delete'}
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </main>
+      )}
+    </div>
+  );
+                      }
+                                 
+      
+                     
