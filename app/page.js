@@ -1,29 +1,29 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 const UNCLE_WHATSAPP_NUMBER = '254741245804';
 const MPESA_PAYMENT_INFO =
   'M-Pesa Send Money: 0722 550 361 (Douglas Kathurima) — enter your M-Pesa code below or pay on delivery.';
 
-const PRODUCTS = [
-  { id: 1, name: 'Multi Collagen Peptides (454g)', category: 'Supplements', price: 3200, oldPrice: 3800, badge: '-16%', tag: 'Collagen Peptides' },
-  { id: 2, name: 'Wins Town Slim Plus Fat Burner', category: 'Supplements', price: 1800, oldPrice: 2200, badge: '-18%', tag: 'Slim Plus' },
-  { id: 3, name: 'Wins Town 28 Days Detox Tea', category: 'Supplements', price: 1650, oldPrice: 2000, badge: '-18%', tag: '28 Days Detox' },
-  { id: 4, name: 'Wins Town Skin Whitening Pills', category: 'Supplements', price: 2100, oldPrice: 2500, badge: '-16%', tag: 'Whitening Pills' },
-  { id: 5, name: 'Wins Town Butt Booster (60 Caps)', category: 'Supplements', price: 2200, oldPrice: 2600, badge: '-15%', tag: 'Butt Booster' },
-  { id: 6, name: 'Wins Town Collagen Cranberry Powder', category: 'Supplements', price: 1950, oldPrice: 2300, badge: '-15%', tag: 'Cranberry Powder' },
-  { id: 7, name: 'Gluta Master Glutathione + Vit C (1kg)', category: 'Supplements', price: 3500, oldPrice: 4100, badge: '-15%', tag: 'Gluta Master' },
-  { id: 8, name: 'Gluta Master Shake Weight Gain (1kg)', category: 'Supplements', price: 3400, oldPrice: 4000, badge: '-15%', tag: 'Weight Gain' },
-  { id: 9, name: 'Turmeric Dark Spot Corrector Cream', category: 'Skincare', price: 1200, oldPrice: 1500, badge: '-20%', tag: 'Turmeric Cream' },
-  { id: 10, name: 'Vitamin C Brightening Facial Serum', category: 'Skincare', price: 1350, oldPrice: 1700, badge: '-21%', tag: 'Vitamin C Serum' },
-  { id: 11, name: 'Kojic Acid & Papaya Whitening Soap', category: 'Skincare', price: 650, oldPrice: 850, badge: '-24%', tag: 'Kojic Soap' },
-  { id: 12, name: 'Retinol Anti-Aging Night Moisturizer', category: 'Skincare', price: 1600, oldPrice: 2000, badge: '-20%', tag: 'Retinol Cream' },
-  { id: 13, name: 'Hyaluronic Acid Deep Hydration Gel', category: 'Skincare', price: 1400, oldPrice: 1750, badge: '-20%', tag: 'Hyaluronic Gel' },
-  { id: 14, name: 'Portable Rechargeable Mini Hand Fan', category: 'Gadgets', price: 950, oldPrice: 1300, badge: '-27%', tag: 'Mini Hand Fan' },
-  { id: 15, name: 'LED Selfie Ring Light with Tripod', category: 'Gadgets', price: 1500, oldPrice: 1900, badge: '-21%', tag: 'LED Ring Light' },
-  { id: 16, name: 'Wireless Bluetooth Earbuds Pro', category: 'Gadgets', price: 1850, oldPrice: 2400, badge: '-23%', tag: 'Wireless Earbuds' },
-  { id: 17, name: 'Digital Smart Body Weight Scale', category: 'Gadgets', price: 2300, oldPrice: 2800, badge: '-18%', tag: 'Smart Scale' },
+const DEFAULT_PRODUCTS = [
+  { id: 'def-1', name: 'Multi Collagen Peptides (454g)', category: 'Supplements', price: 3200, oldPrice: 3800, badge: '-16%', tag: 'Collagen Peptides' },
+  { id: 'def-2', name: 'Wins Town Slim Plus Fat Burner', category: 'Supplements', price: 1800, oldPrice: 2200, badge: '-18%', tag: 'Slim Plus' },
+  { id: 'def-3', name: 'Wins Town 28 Days Detox Tea', category: 'Supplements', price: 1650, oldPrice: 2000, badge: '-18%', tag: '28 Days Detox' },
+  { id: 'def-4', name: 'Wins Town Skin Whitening Pills', category: 'Supplements', price: 2100, oldPrice: 2500, badge: '-16%', tag: 'Whitening Pills' },
+  { id: 'def-5', name: 'Wins Town Butt Booster (60 Caps)', category: 'Supplements', price: 2200, oldPrice: 2600, badge: '-15%', tag: 'Butt Booster' },
+  { id: 'def-6', name: 'Wins Town Collagen Cranberry Powder', category: 'Supplements', price: 1950, oldPrice: 2300, badge: '-15%', tag: 'Cranberry Powder' },
+  { id: 'def-7', name: 'Gluta Master Glutathione + Vit C (1kg)', category: 'Supplements', price: 3500, oldPrice: 4100, badge: '-15%', tag: 'Gluta Master' },
+  { id: 'def-8', name: 'Gluta Master Shake Weight Gain (1kg)', category: 'Supplements', price: 3400, oldPrice: 4000, badge: '-15%', tag: 'Weight Gain' },
+  { id: 'def-9', name: 'Turmeric Dark Spot Corrector Cream', category: 'Skincare', price: 1200, oldPrice: 1500, badge: '-20%', tag: 'Turmeric Cream' },
+  { id: 'def-10', name: 'Vitamin C Brightening Facial Serum', category: 'Skincare', price: 1350, oldPrice: 1700, badge: '-21%', tag: 'Vitamin C Serum' },
+  { id: 'def-11', name: 'Kojic Acid & Papaya Whitening Soap', category: 'Skincare', price: 650, oldPrice: 850, badge: '-24%', tag: 'Kojic Soap' },
+  { id: 'def-12', name: 'Retinol Anti-Aging Night Moisturizer', category: 'Skincare', price: 1600, oldPrice: 2000, badge: '-20%', tag: 'Retinol Cream' },
+  { id: 'def-13', name: 'Hyaluronic Acid Deep Hydration Gel', category: 'Skincare', price: 1400, oldPrice: 1750, badge: '-20%', tag: 'Hyaluronic Gel' },
+  { id: 'def-14', name: 'Portable Rechargeable Mini Hand Fan', category: 'Gadgets', price: 950, oldPrice: 1300, badge: '-27%', tag: 'Mini Hand Fan' },
+  { id: 'def-15', name: 'LED Selfie Ring Light with Tripod', category: 'Gadgets', price: 1500, oldPrice: 1900, badge: '-21%', tag: 'LED Ring Light' },
+  { id: 'def-16', name: 'Wireless Bluetooth Earbuds Pro', category: 'Gadgets', price: 1850, oldPrice: 2400, badge: '-23%', tag: 'Wireless Earbuds' },
+  { id: 'def-17', name: 'Digital Smart Body Weight Scale', category: 'Gadgets', price: 2300, oldPrice: 2800, badge: '-18%', tag: 'Smart Scale' },
 ];
 
 const DELIVERY_ZONES = [
@@ -34,7 +34,20 @@ const DELIVERY_ZONES = [
   { id: 'upcountry', label: 'Upcountry Courier (Mombasa, Kisumu, Nakuru, Eldoret, etc.)', fee: 350 },
 ];
 
+function mapDbProduct(row) {
+  return {
+    id: `db-${row.id}`,
+    name: row.name || 'Untitled Product',
+    category: row.category || 'Supplements',
+    price: Number(row.price || 0),
+    oldPrice: row.old_price ? Number(row.old_price) : null,
+    badge: row.badge || 'NEW',
+    tag: row.tag || row.name || 'New Item',
+    imageUrl: row.image_url || '',
+  };
+  }
 export default function Home() {
+  const [products, setProducts] = useState(DEFAULT_PRODUCTS);
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState([]);
@@ -49,7 +62,42 @@ export default function Home() {
   const [orderSuccess, setOrderSuccess] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const filtered = PRODUCTS.filter((p) => {
+  useEffect(() => {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !supabaseKey) return;
+
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(
+          `${supabaseUrl}/rest/v1/products?select=*&order=created_at.desc`,
+          {
+            headers: {
+              apikey: supabaseKey,
+              Authorization: `Bearer ${supabaseKey}`,
+            },
+          }
+        );
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (active && Array.isArray(rows) && rows.length > 0) {
+          const liveItems = rows
+            .filter((r) => r.in_stock !== false)
+            .map(mapDbProduct);
+          setProducts([...liveItems, ...DEFAULT_PRODUCTS]);
+        }
+      } catch (err) {
+        console.error('Failed to fetch live products:', err);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filtered = products.filter((p) => {
     const matchCat = category === 'All' || p.category === category;
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
     return matchCat && matchSearch;
@@ -77,8 +125,7 @@ export default function Home() {
   const selectedZone = DELIVERY_ZONES.find((z) => z.id === zoneId) || DELIVERY_ZONES[0];
   const totalAmount = subtotal + (cart.length > 0 ? selectedZone.fee : 0);
   const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
-
-  const buildWhatsAppLink = (orderData) => {
+    const buildWhatsAppLink = (orderData) => {
     const itemsText = (orderData.items || [])
       .map((i) => `- ${i.qty}x ${i.name} (KES ${(i.price * i.qty).toLocaleString()})`)
       .join('%0A');
@@ -151,7 +198,9 @@ export default function Home() {
       setSubmitting(false);
     }
   };
-     const handleQuickWhatsApp = () => {
+  
+
+  const handleQuickWhatsApp = () => {
     if (!customerName.trim() || !customerPhone.trim()) {
       setErrorMsg('Please enter your name and phone number first to send via WhatsApp.');
       return;
@@ -169,8 +218,7 @@ export default function Home() {
     };
     window.open(buildWhatsAppLink(previewOrder), '_blank', 'noopener,noreferrer');
   };
-
-  return (
+    return (
     <div className="min-h-screen bg-gray-100 text-gray-800 font-sans">
       <div className="bg-orange-600 text-white text-xs py-1.5 px-4 flex justify-between items-center">
         <span>Same-Day Dispatch from Nairobi CBD & Thika</span>
@@ -233,11 +281,19 @@ export default function Home() {
               className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden flex flex-col justify-between"
             >
               <div>
-                <div className="relative bg-orange-50 h-36 flex items-center justify-center p-3 text-center">
+                <div className="relative bg-orange-50 h-36 flex items-center justify-center p-3 text-center overflow-hidden">
+                  {product.imageUrl ? (
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-orange-600 font-bold text-base">{product.tag}</span>
+                  )}
                   <span className="absolute top-2 right-2 bg-orange-100 text-orange-600 text-[11px] font-bold px-1.5 py-0.5 rounded">
                     {product.badge}
                   </span>
-                  <span className="text-orange-600 font-bold text-base">{product.tag}</span>
                 </div>
                 <div className="p-3">
                   <p className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">
@@ -250,9 +306,11 @@ export default function Home() {
                     <span className="text-base font-bold text-gray-900">
                       KES {product.price.toLocaleString()}
                     </span>
-                    <span className="text-xs text-gray-400 line-through ml-2">
-                      KES {product.oldPrice.toLocaleString()}
-                    </span>
+                    {product.oldPrice ? (
+                      <span className="text-xs text-gray-400 line-through ml-2">
+                        KES {product.oldPrice.toLocaleString()}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -268,7 +326,6 @@ export default function Home() {
           ))}
         </div>
       </main>
-
       {cartOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 flex justify-end">
           <div className="bg-white w-full max-w-md h-full overflow-y-auto p-5 flex flex-col justify-between">
@@ -432,11 +489,9 @@ export default function Home() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 text-white font-bold py-3 rounded text-sm uppercase"
+                      className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-bold py-2.5 rounded text-xs uppercase"
                     >
-                      {submitting
-                        ? 'Saving Order...'
-                        : `Place Order (KES ${totalAmount.toLocaleString()})`}
+                      {submitting ? 'Saving Order...' : 'Place Order'}
                     </button>
 
                     <button
@@ -444,7 +499,7 @@ export default function Home() {
                       onClick={handleQuickWhatsApp}
                       className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded text-xs uppercase"
                     >
-                      Send Order via WhatsApp
+                      Order on WhatsApp
                     </button>
                   </form>
                 </>
@@ -455,5 +510,6 @@ export default function Home() {
       )}
     </div>
   );
-                }
-              
+                      }
+                
+                                  
