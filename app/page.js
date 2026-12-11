@@ -194,9 +194,85 @@ export default function HomePage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customer_name: customerName,
-          customer_phone: customerPhone
-            async function handleCreateProduct(e) {
+                    customer_name :customerName,
+                    customer_phone: customerPhone,
+          delivery_zone: deliveryZone,
+          delivery_slot: deliverySlot,
+          payment_method: paymentMethod,
+          items: cart.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCheckoutMessage(data.error || 'Could not place order.');
+      } else {
+        setCheckoutMessage(`Order #${data.order.id} placed! Total: ${formatKES(data.order.total_amount)}`);
+        setCart([]);
+        setCustomerName('');
+        setCustomerPhone('');
+        setDeliveryZone('');
+        await loadStorefrontData();
+      }
+    } catch {
+      setCheckoutMessage('Network error while placing order.');
+    } finally {
+      setPlacingOrder(false);
+    }
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault();
+    setAuthMessage('');
+    if (authMode === 'login') {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: authEmail.trim(),
+        password: authPassword,
+      });
+      if (error) setAuthMessage(error.message);
+      else setAuthMessage('Signed in successfully.');
+    } else {
+      const { error } = await supabase.auth.signUp({
+        email: authEmail.trim(),
+        password: authPassword,
+      });
+      if (error) setAuthMessage(error.message);
+      else setAuthMessage('Account created! Check your email if confirmation is required.');
+    }
+  }
+
+  async function handleSignOut() {
+    await supabase.auth.signOut();
+    setActiveTab('shop');
+  }
+
+  async function handleAddReview(e) {
+    e.preventDefault();
+    setReviewMessage('');
+    const cleanName = sanitizeText(reviewerName, 80);
+    const cleanComment = sanitizeText(comment, 400);
+    if (!cleanName || !cleanComment) {
+      setReviewMessage('Please enter your name and review.');
+      return;
+    }
+
+    const { error } = await supabase.from('reviews').insert({
+      customer_name: cleanName,
+      rating: Number(rating) || 5,
+      comment: cleanComment,
+    });
+
+    if (error) {
+      setReviewMessage(error.message);
+    } else {
+      setReviewMessage('Thank you for your feedback!');
+      setReviewerName('');
+      setComment('');
+      setRating(5);
+      await loadStorefrontData();
+    }
+  }
+
+  async function handleCreateProduct(e){
     e.preventDefault();
     setAdminMessage('');
     const cleanName = sanitizeText(newProduct.name, 120);
