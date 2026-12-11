@@ -16,17 +16,16 @@ export default function HomePage() {
     delivery_fee: 0,
     announcement: '',
   });
-
-  const [cart, setCart] = useState([]);
+   const [cart, setCart] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [activeTab, setActiveTab] = useState('shop'); // shop | account | admin
+  const [activeTab, setActiveTab] = useState('shop');
 
   const [session, setSession] = useState(null);
   const [role, setRole] = useState('CUSTOMER');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
-  const [authMode, setAuthMode] = useState('login'); // login | signup
+  const [authMode, setAuthMode] = useState('login');
   const [authMessage, setAuthMessage] = useState('');
 
   const [customerName, setCustomerName] = useState('');
@@ -54,7 +53,7 @@ export default function HomePage() {
   const [adminMessage, setAdminMessage] = useState('');
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [passwordMessage, setPasswordMessage] = useState('');
-    async function loadStorefrontData() {
+   async function loadStorefrontData() {
     const [{ data: prodData }, { data: revData }, { data: setData }] = await Promise.all([
       supabase.from('products').select('*').order('created_at', { ascending: false }),
       supabase.from('reviews').select('*').order('created_at', { ascending: false }).limit(20),
@@ -115,8 +114,7 @@ export default function HomePage() {
       listener?.subscription?.unsubscribe();
     };
   }, []);
-
-  const categories = useMemo(() => {
+   const categories = useMemo(() => {
     const set = new Set(['All']);
     for (const p of products) {
       if (p.category) set.add(p.category);
@@ -179,8 +177,7 @@ export default function HomePage() {
   );
   const deliveryFee = cart.length > 0 ? Number(settings.delivery_fee || 0) : 0;
   const grandTotal = subtotal + deliveryFee;
-
-  async function handleCheckout(e) {
+       async function handleCheckout(e) {
     e.preventDefault();
     setCheckoutMessage('');
     if (cart.length === 0) {
@@ -194,8 +191,8 @@ export default function HomePage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-                    customer_name :customerName,
-                    customer_phone: customerPhone,
+          customer_name: customerName,
+          customer_phone: customerPhone,
           delivery_zone: deliveryZone,
           delivery_slot: deliverySlot,
           payment_method: paymentMethod,
@@ -271,8 +268,7 @@ export default function HomePage() {
       await loadStorefrontData();
     }
   }
-
-  async function handleCreateProduct(e){
+    async function handleCreateProduct(e) {
     e.preventDefault();
     setAdminMessage('');
     const cleanName = sanitizeText(newProduct.name, 120);
@@ -377,7 +373,7 @@ export default function HomePage() {
   const lowStockProducts = products.filter(
     (p) => Number(p.stock_quantity ?? 0) <= Number(p.low_stock_threshold ?? 3)
   );
-          return (
+     return (
     <main className="min-h-screen bg-stone-50 text-stone-900 pb-20">
       {settings.announcement ? (
         <div className="bg-emerald-900 text-emerald-50 text-xs sm:text-sm px-4 py-2 text-center">
@@ -498,8 +494,7 @@ export default function HomePage() {
                 );
               })}
             </section>
-
-            <section className="bg-white rounded-xl border border-stone-200 p-4 sm:p-6 space-y-4">
+                   <section className="bg-white rounded-xl border border-stone-200 p-4 sm:p-6 space-y-4">
               <h2 className="text-lg font-bold">Checkout & Delivery</h2>
               {cart.length === 0 ? (
                 <p className="text-sm text-stone-500">Your cart is currently empty.</p>
@@ -649,7 +644,7 @@ export default function HomePage() {
             </section>
           </>
         )}
-        {activeTab === 'account' && (
+                            {activeTab === 'account' && (
           <section className="max-w-md mx-auto bg-white rounded-xl border border-stone-200 p-5 space-y-4">
             {session ? (
               <div className="space-y-3">
@@ -756,8 +751,7 @@ export default function HomePage() {
                 ))}
               </div>
             </section>
-
-            {role === 'ADMIN' && (
+                                {role === 'ADMIN' && (
               <>
                 <section className="bg-white rounded-xl border border-stone-200 p-4 sm:p-6 space-y-4">
                   <h2 className="text-lg font-bold">Add New Product</h2>
@@ -916,6 +910,5 @@ export default function HomePage() {
       </div>
     </main>
   );
-                    }
-                                      
-                             
+                      }
+                                  
