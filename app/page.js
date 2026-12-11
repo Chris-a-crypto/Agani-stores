@@ -1,779 +1,300 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabaseClient';
-import { sanitizeText, sanitizeUrl } from '@/lib/security';
+import { useCart } from '@/context/CartContext';
 
-export const dynamic = 'force-dynamic';
-const formatKES = (amount) =>
-  `KES ${Number(amount || 0).toLocaleString('en-KE', { maximumFractionDigits: 0 })}`;
-
-export default function HomePage() {
-    const [products, setProducts] = useState([]);
-  const [reviews, setReviews] = useState([]);
-  const [settings, setSettings] = useState({
-    store_name: 'Agani Stores',
-    delivery_fee: 0,
-    announcement: 'Fresh skincare & daily essentials — fast delivery',
-  });
-
-  const [loadingProducts, setLoadingProducts] = useState(true);
-  const [loadError, setLoadError] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+export default function CataloguePage() {
+  const { cart, addToCart, updateQty, subtotal, totalItems } = useCart();
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [activeSection, setActiveSection] = useState('shop');
-    const [cart, setCart] = useState([]);
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [deliveryZone, setDeliveryZone] = useState('');
-  const [deliverySlot, setDeliverySlot] = useState('Afternoon (12pm - 4pm)');
-  const [paymentMethod, setPaymentMethod] = useState('pay_on_delivery');
-  const [checkoutMessage, setCheckoutMessage] = useState('');
-  const [placingOrder, setPlacingOrder] = useState(false);
-    const [session, setSession] = useState(null);
-  const [authMode, setAuthMode] = useState('login');
-  const [authName, setAuthName] = useState('');
-  const [authEmail, setAuthEmail] = useState('');
-  const [authPassword, setAuthPassword] = useState('');
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authMessage, setAuthMessage] = useState('');
-       const [reviewerName, setReviewerName] = useState('');
+  const [justAddedId, setJustAddedId] = useState(null);
+   const [reviews, setReviews] = useState([]);
+  const [reviewerName, setReviewerName] = useState('');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
-  const [postingReview, setPostingReview] = useState(false);
-  const [reviewMessage, setReviewMessage] = useState('');
-  async function loadStorefrontData() {
-    setLoadingProducts(true);
-    setLoadError('');
-
-    try {
-      const [
-        { data: prodData, error: prodError },
-        { data: revData, error: revError },
-        { data: setData },
-      ] = await Promise.all([
-        supabase.from('products').select('*').order('created_at', { ascending: false }),
-        supabase.from('reviews').select('*').order('created_at', { ascending: false }).limit(25),
-        supabase.from('store_settings').select('*').limit(1).maybeSingle(),
-      ]);
-
-      if (prodError) {
-        setLoadError(prodError.message || 'Could not load products.');
-      } else {
-        setProducts(Array.isArray(prodData) ? prodData : []);
-      }
-
-      if (!revError && Array.isArray(revData)) {
-        setReviews(revData);
-      }
-
-      if (setData) {
-        setSettings({
-          store_name: setData.store_name || 'Agani Stores',
-          delivery_fee: Number(setData.delivery_fee ?? 0),
-          announcement:
-            setData.announcement || 'Fresh skincare & daily essentials — fast delivery',
-        });
-      }
-    } catch (err) {
-      setLoadError(err?.message || 'Unexpected error while loading store.');
-    } finally {
-      setLoadingProducts(false);
-    }
-  }
-   useEffect(() => {
-    loadStorefrontData();
-
-    supabase.auth.getSession().then(({ data }) => {
-      const current = data?.session || null;
-      setSession(current);
-      if (current?.user?.email && !reviewerName) {
-        setReviewerName(current.user.user_metadata?.full_name || current.user.email.split('@')[0]);
-      }
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession || null);
-      if (nextSession?.user?.email) {
-        setReviewerName((prev) =>
-          prev || nextSession.user.user_metadata?.full_name || nextSession.user.email.split('@')[0]
-        );
-      }
-    });
-
-    return () => {
-      listener?.subscription?.unsubscribe();
-    };
+  const [reviewMsg, setReviewMsg] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+           useEffect(() => {
+    loadProducts();
+    loadReviews();
   }, []);
+
+  async function loadProducts() {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      setProducts(data.filter((p) => p.is_active !== false));
+    }
+    setLoading(false);
+  }
+
+  async function loadReviews() {
+    const { data } = await supabase
+      .from('reviews')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (data) setReviews(data);
+  }
     const categories = useMemo(() => {
     const set = new Set(['All']);
-    for (const p of products) {
-      if (p?.category) set.add(String(p.category).trim());
-    }
+    products.forEach((p) => {
+      if (p.category) set.add(p.category);
+    });
     return Array.from(set);
   }, [products]);
 
   const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
     return products.filter((p) => {
-      if (!p) return false;
       const matchesCat =
-        selectedCategory === 'All' || String(p.category || '').trim() === selectedCategory;
-      const matchesQuery =
+        selectedCategory === 'All' || p.category === selectedCategory;
+      const q = search.trim().toLowerCase();
+      const matchesSearch =
         !q ||
-        String(p.name || '').toLowerCase().includes(q) ||
-        String(p.category || '').toLowerCase().includes(q) ||
-        String(p.description || '').toLowerCase().includes(q);
-      return matchesCat && matchesQuery;
+        p.name?.toLowerCase().includes(q) ||
+        p.description?.toLowerCase().includes(q);
+      return matchesCat && matchesSearch;
     });
-  }, [products, selectedCategory, searchQuery]);
+  }, [products, selectedCategory, search]);
 
-  function addToCart(product) {
-    const maxStock = Number(product?.stock_quantity ?? 0);
-    if (maxStock <= 0 || product?.in_stock === false) return;
-
-    setCart((prev) => {
-      const existing = prev.find((item) => item.product_id === product.id);
-      if (existing) {
-        const nextQty = Math.min(maxStock, existing.quantity + 1);
-        return prev.map((item) =>
-          item.product_id === product.id ? { ...item, quantity: nextQty } : item
-        );
-      }
-      return [
-        ...prev,
-        {
-          product_id: product.id,
-          name: product.name,
-          price: Number(product.price || 0),
-          quantity: 1,
-          maxStock,
-        },
-      ];
-    });
+  function handleAdd(product) {
+    addToCart(product);
+    setJustAddedId(product.id);
+    setTimeout(() => setJustAddedId(null), 650);
   }
-
-  function updateCartQty(productId, delta) {
-    setCart((prev) =>
-      prev
-        .map((item) => {
-          if (item.product_id !== productId) return item;
-          const nextQty = Math.min(item.maxStock, item.quantity + delta);
-          return { ...item, quantity: nextQty };
-        })
-        .filter((item) => item.quantity > 0)
-    );
-  }
-
-  const subtotal = useMemo(
-    () => cart.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0),
-    [cart]
-  );
-  const deliveryFee = cart.length > 0 ? Number(settings.delivery_fee || 0) : 0;
-  const grandTotal = subtotal + deliveryFee;
-  async function handleCheckout(e) {
+    async function handlePostReview(e) {
     e.preventDefault();
-    setCheckoutMessage('');
-    if (cart.length === 0) {
-      setCheckoutMessage('Add at least one product to your cart first.');
-      return;
-    }
+    if (!reviewerName.trim() || !comment.trim()) return;
+    setSubmittingReview(true);
+    setReviewMsg('');
 
-    setPlacingOrder(true);
-    try {
-      const res = await fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customer_name: sanitizeText(customerName),
-          customer_phone: sanitizeText(customerPhone),
-          delivery_zone: sanitizeText(deliveryZone),
-          delivery_slot: deliverySlot,
-          payment_method: paymentMethod,
-          items: cart.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setCheckoutMessage(data.error || 'Could not place order.');
-      } else {
-        setCheckoutMessage(
-          `Order #${data.order.id} placed! Total: ${formatKES(data.order.total_amount)}`
-        );
-        setCart([]);
-        setCustomerName('');
-        setCustomerPhone('');
-        setDeliveryZone('');
-        await loadStorefrontData();
-      }
-    } catch {
-      setCheckoutMessage('Network error while placing order.');
-    } finally {
-      setPlacingOrder(false);
-    }
-        }
-    async function handleAuthSubmit(e) {
-    e.preventDefault();
-    setAuthMessage('');
-    const email = authEmail.trim();
-    const password = authPassword;
+    const { error } = await supabase.from('reviews').insert([
+      {
+        reviewer_name: reviewerName.trim(),
+        rating: Number(rating),
+        comment: comment.trim(),
+      },
+    ]);
 
-    if (!email || !password) {
-      setAuthMessage('Enter both email and password.');
-      return;
+    if (error) {
+      setReviewMsg(error.message);
+    } else {
+      setComment('');
+      setReviewMsg('Thank you! Your review has been posted.');
+      loadReviews();
     }
-
-    setAuthBusy(true);
-    try {
-      if (authMode === 'register') {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              full_name: sanitizeText(authName).trim() || email.split('@')[0],
-            },
-          },
-        });
-        if (error) {
-          setAuthMessage(error.message);
-        } else if (data?.session) {
-          setAuthMessage('Account created and signed in!');
-          setAuthPassword('');
-        } else {
-          setAuthMessage('Account created! Check your email to confirm if required, then log in.');
-          setAuthMode('login');
-          setAuthPassword('');
-        }
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) {
-          setAuthMessage(error.message);
-        } else {
-          setAuthMessage('Welcome back! You are signed in.');
-          setAuthPassword('');
-        }
-      }
-    } finally {
-      setAuthBusy(false);
-    }
+    setSubmittingReview(false);
   }
 
-  async function handleSignOut() {
-    setAuthMessage('');
-    await supabase.auth.signOut();
-    setAuthMessage('Signed out.');
-  }
-   async function handleAddReview(e) {
-    e.preventDefault();
-    setReviewMessage('');
-
-    const cleanName =
-      sanitizeText(reviewerName).trim() ||
-      session?.user?.user_metadata?.full_name ||
-      session?.user?.email?.split('@')[0] ||
-      '';
-    const cleanComment = sanitizeText(comment).trim();
-    const safeRating = Math.min(5, Math.max(1, Number(rating) || 5));
-
-    if (!cleanName || !cleanComment) {
-      setReviewMessage('Please enter your name and review message.');
-      return;
-    }
-
-    setPostingReview(true);
-    try {
-      const { error } = await supabase.from('reviews').insert({
-        reviewer_name: cleanName,
-        rating: safeRating,
-        comment: cleanComment,
-      });
-
-      if (error) {
-        setReviewMessage(error.message);
-      } else {
-        setReviewMessage('Thank you! Your review has been posted.');
-        setComment('');
-        setRating(5);
-        await loadStorefrontData();
-      }
-    } finally {
-      setPostingReview(false);
-    }
-   }
-    return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50 via-amber-50/70 to-emerald-50 text-stone-900">
-      <style jsx>{`
-        @keyframes floatSlow {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-6px); }
-        }
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(10px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-float-slow {
-          animation: floatSlow 4.5s ease-in-out infinite;
-        }
-        .animate-fade-up {
-          animation: fadeUp 0.45s ease-out both;
-        }
-      `}</style>
-
-      <div className="bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-600 text-white text-xs sm:text-sm py-2 px-4 text-center font-medium tracking-wide">
-        ✨ {sanitizeText(settings.announcement)}
-      </div>
-
-      <main className="max-w-6xl mx-auto p-4 sm:p-6 space-y-8">
-               <header className="rounded-3xl bg-white/90 backdrop-blur border border-rose-100 shadow-lg shadow-rose-900/5 p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 animate-fade-up">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-gradient-to-r from-amber-100 to-rose-100 text-rose-800">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
-              Glow & Care Collection
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-stone-900 via-emerald-800 to-rose-700 bg-clip-text text-transparent">
-              {sanitizeText(settings.store_name)}
-            </h1>
-            <p className="text-xs sm:text-sm text-stone-600">
-              {session?.user
-                ? `Signed in as ${session.user.email}`
-                : 'Browse products, leave reviews, or log in / register'}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveSection('shop')}
-              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
-                activeSection === 'shop'
-                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md scale-[1.02]'
-                  : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-              }`}
+  return (
+    <div className="space-y-8 pb-24">
+            <section className="animate-fade-up rounded-3xl animate-blue-hero text-white p-6 sm:p-8 shadow-lg relative overflow-hidden">
+        <div className="max-w-xl space-y-3">
+          <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-semibold tracking-wide">
+            ✨ Authentic Skincare & Daily Wellness
+          </span>
+          <h1 className="text-2xl sm:text-4xl font-extrabold leading-tight">
+            Glow with Confidence at Agani Stores
+          </h1>
+          <p className="text-blue-100 text-sm sm:text-base">
+            Fast delivery: <strong>KES 100</strong> within Nairobi & Metro (Rongai, Thika, Juja, Mlolongo, Bypass, Kitengela) and <strong>KES 350</strong> countrywide.
+          </p>
+              <div className="pt-2 flex flex-wrap gap-3">
+            <a
+              href="#catalogue"
+              className="px-5 py-2.5 rounded-2xl bg-white text-blue-700 font-bold text-sm hover:bg-blue-50 active:bg-sky-200 active:scale-95 transition-all"
             >
-              Products ({products.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('reviews')}
-              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
-                activeSection === 'reviews'
-                  ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white shadow-md scale-[1.02]'
-                  : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-              }`}
+              Browse Catalogue
+            </a>
+            <Link
+              href="/login"
+              className="px-5 py-2.5 rounded-2xl bg-blue-900/40 border border-white/30 text-white font-semibold text-sm hover:bg-blue-900/60 active:bg-sky-600 active:scale-95 transition-all"
             >
-              Reviews ({reviews.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('account')}
-              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
-                activeSection === 'account'
-                  ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md scale-[1.02]'
-                  : 'bg-stone-100 hover:bg-stone-200 text-stone-700'
-              }`}
-            >
-              {session?.user ? 'Account' : 'Login / Sign Up'}
-            </button>
-            <button
-              type="button"
-              onClick={loadStorefrontData}
-              className="px-3.5 py-2 rounded-full text-sm font-semibold bg-white border border-stone-300 hover:border-emerald-500 hover:text-emerald-700 transition"
-            >
-              ↻ Refresh
-            </button>
+              Login / Register
+            </Link>
           </div>
-        </header>
-                        <section className="rounded-3xl bg-gradient-to-r from-emerald-900 via-teal-800 to-rose-900 text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 shadow-xl animate-fade-up">
-          <div className="space-y-2 max-w-xl">
-            <p className="text-xs uppercase tracking-widest text-amber-300 font-semibold">
-              Curated Everyday Essentials
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold leading-tight">
-              Radiant care, honest prices, delivered to your spot.
-            </h2>
-            <p className="text-sm text-emerald-100/90">
-              Every item published in your catalog updates live—filter by category, add to cart, or share your experience.
-            </p>
-          </div>
-          <div className="animate-float-slow shrink-0 rounded-2xl bg-white/15 backdrop-blur border border-white/20 px-5 py-4 text-center">
-            <p className="text-xs text-amber-200 font-medium">Cart Total</p>
-            <p className="text-xl font-extrabold text-white">{formatKES(grandTotal)}</p>
-            <p className="text-[11px] text-emerald-100">
-              {cart.reduce((s, i) => s + i.quantity, 0)} item(s)
-            </p>
-          </div>
-        </section>
+        </div>
+      </section>
 
-        {(activeSection === 'shop' || activeSection === 'reviews') && (
-          <section className="space-y-5 animate-fade-up">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-bold text-stone-900">Storefront Products</h2>
-                <p className="text-xs text-stone-500">
-                  Showing {filteredProducts.length} of {products.length} catalog item(s)
-                </p>
-              </div>
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search products..."
-                className="w-full sm:w-72 rounded-2xl border border-rose-200 bg-white px-4 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+      <section id="catalogue" className="animate-fade-up space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <h2 className="text-xl font-extrabold text-blue-950">
+            Products Catalogue
+          </h2>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search products..."
+            className="w-full sm:w-72 px-4 py-2.5 rounded-2xl bg-white border border-blue-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {categories.map((cat) => {
+            const active = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all active:scale-95 ${
+                  active
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'bg-white text-blue-800 border border-blue-200 hover:bg-blue-100 active:bg-blue-600 active:text-white'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+            {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-72 rounded-3xl bg-white/70 animate-pulse border border-blue-100"
               />
-            </div>
+            ))}
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="rounded-3xl bg-white p-8 text-center border border-blue-100">
+            <p className="text-blue-900 font-semibold">
+              No products match your search right now.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {filteredProducts.map((product) => {
+              const inCart = cart.find((item) => item.id === product.id);
+              const outOfStock = (product.stock ?? 0) <= 0;
+              const isAdded = justAddedId === product.id;
 
-            <div className="flex flex-wrap gap-2">
-              {categories.map((cat) => {
-                const active = selectedCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all ${
-                      active
-                        ? 'bg-gradient-to-r from-rose-600 to-amber-500 text-white shadow'
-                        : 'bg-white border border-stone-200 text-stone-700 hover:border-rose-300'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
-            </div>
-                        {loadError ? (
-              <div className="rounded-2xl bg-red-50 border border-red-200 p-4 text-sm text-red-700">
-                {loadError}
-              </div>
-            ) : null}
-
-            {loadingProducts ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {[1, 2, 3].map((n) => (
-                  <div
-                    key={n}
-                    className="h-72 rounded-3xl bg-white/70 border border-stone-200 animate-pulse p-5"
-                  />
-                ))}
-              </div>
-            ) : filteredProducts.length === 0 ? (
-              <div className="rounded-3xl bg-white border border-stone-200 p-8 text-center space-y-2">
-                <p className="font-semibold text-stone-800">No products displayed yet</p>
-                <p className="text-xs text-stone-500">
-                  If you just added products in admin, tap Refresh or check your category/search filter.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {filteredProducts.map((product) => {
-                  const stock = Number(product?.stock_quantity ?? 0);
-                  const threshold = Number(product?.low_stock_threshold ?? 3);
-                  const outOfStock = stock <= 0 || product?.in_stock === false;
-                  const safeImg = sanitizeUrl(product?.image_url);
-
-                  return (
-                    <article
-                      key={product.id}
-                      className="group rounded-3xl bg-white border border-rose-100/80 hover:border-emerald-300 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 p-4 flex flex-col justify-between space-y-4"
+              return (
+                <div
+                  key={product.id}
+                  className="animate-fade-up rounded-3xl bg-white border border-blue-100 p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="relative h-48 w-full rounded-2xl bg-blue-50 overflow-hidden mb-3 flex items-center justify-center">
+                      {product.image_url ? (
+                        <img
+                          src={product.image_url}
+                          alt={product.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-blue-300 font-bold text-sm">
+                          Agani Stores
+                        </span>
+                      )}
+                      <span className="absolute top-2.5 right-2.5 px-3 py-1 rounded-full bg-blue-600 text-white text-xs font-extrabold shadow">
+                        KES {Number(product.price).toLocaleString()}
+                      </span>
+                    </div>
+                    <h3 className="font-extrabold text-blue-950 text-base">
+                      {product.name}
+                    </h3>
+                    {product.description && (
+                      <p className="text-xs text-slate-600 mt-1 line-clamp-2">
+                        {product.description}
+                      </p>
+                    )}
+                    <p
+                      className={`text-xs font-semibold mt-2 ${
+                        outOfStock ? 'text-rose-600' : 'text-sky-600'
+                      }`}
                     >
-                      <div className="space-y-3">
-                        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-100 via-amber-50 to-emerald-100 h-44 flex items-center justify-center">
-                          {safeImg ? (
-                            <img
-                              src={safeImg}
-                              alt={sanitizeText(product?.name || 'Product')}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                            />
-                          ) : (
-                            <span className="text-sm font-bold text-emerald-800/70 px-3 text-center">
-                              {sanitizeText(product?.category || 'Agani Item')}
-                            </span>
-                          )}
-                          {product?.category ? (
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/90 text-stone-800 shadow-sm">
-                              {sanitizeText(product.category)}
-                            </span>
-                          ) : null}
-                        </div>
-
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-bold text-base text-stone-900 leading-snug">
-                            {sanitizeText(product?.name)}
-                          </h3>
-                          <span className="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-700 shrink-0">
-                            {formatKES(product?.price)}
-                          </span>
-                        </div>
-
-                        {product?.description ? (
-                          <p className="text-xs text-stone-600 line-clamp-2">
-                            {sanitizeText(product.description)}
-                          </p>
-                        ) : null}
-
-                        <p
-                          className={`text-xs font-semibold ${
-                            outOfStock
-                              ? 'text-rose-600'
-                              : stock <= threshold
-                              ? 'text-amber-600'
-                              : 'text-emerald-700'
-                          }`}
+                      {outOfStock
+                        ? 'Out of stock'
+                        : `In stock: ${product.stock}`}
+                    </p>
+                  </div>
+                  <div className="mt-4">
+                    {inCart ? (
+                      <div className="flex items-center justify-between gap-2 bg-blue-50 p-1.5 rounded-2xl border border-blue-200">
+                        <button
+                          type="button"
+                          onClick={() => updateQty(product.id, -1)}
+                          className="w-9 h-9 rounded-xl btn-blue-outline font-extrabold"
                         >
-                          {outOfStock
-                            ? 'Out of stock'
-                            : stock <= threshold
-                            ? `Low stock: ${stock} left`
-                            : `In stock: ${stock}`}
-                        </p>
+                          -
+                        </button>
+                        <span className="font-extrabold text-blue-950 text-sm">
+                          {inCart.qty} in cart
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateQty(product.id, 1)}
+                          className="w-9 h-9 rounded-xl btn-blue-press font-extrabold"
+                        >
+                          +
+                        </button>
                       </div>
-
+                    ) : (
                       <button
                         type="button"
                         disabled={outOfStock}
-                        onClick={() => addToCart(product)}
-                        className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-bold shadow transition active:scale-[0.99] disabled:from-stone-300 disabled:to-stone-300 disabled:shadow-none"
+                        onClick={() => handleAdd(product)}
+                        className={`w-full py-3 rounded-2xl font-bold text-sm transition-all active:scale-95 ${
+                          outOfStock
+                            ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                            : isAdded
+                            ? 'bg-sky-500 text-white'
+                            : 'btn-blue-press'
+                        }`}
                       >
-                        {outOfStock ? 'Out of Stock' : 'Add to Cart'}
+                        {outOfStock
+                          ? 'Out of Stock'
+                          : isAdded
+                          ? '✓ Added to Cart'
+                          : 'Add to Cart'}
                       </button>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        )}
-        {activeSection === 'shop' && (
-          <section className="rounded-3xl bg-white border border-emerald-100 shadow-md p-5 sm:p-6 space-y-4 animate-fade-up">
-            <h2 className="text-lg font-bold text-stone-900">Your Cart & Delivery</h2>
-            {cart.length === 0 ? (
-              <p className="text-sm text-stone-500">Your cart is empty—tap Add to Cart on any product.</p>
-            ) : (
-              <div className="space-y-2.5 text-sm">
-                {cart.map((item) => (
-                  <div
-                    key={item.product_id}
-                    className="flex items-center justify-between gap-2 rounded-2xl bg-stone-50 px-3.5 py-2"
-                  >
-                    <span className="font-medium">
-                      {sanitizeText(item.name)} × {item.quantity}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => updateCartQty(item.product_id, -1)}
-                        className="w-7 h-7 rounded-full bg-white border border-stone-300 font-bold"
-                      >
-                        -
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateCartQty(item.product_id, 1)}
-                        className="w-7 h-7 rounded-full bg-white border border-stone-300 font-bold"
-                      >
-                        +
-                      </button>
-                      <span className="font-bold text-emerald-700 min-w-20 text-right">
-                        {formatKES(Number(item.price) * Number(item.quantity))}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-                <div className="pt-2 border-t border-stone-200 space-y-1 text-xs text-stone-600">
-                  <div className="flex justify-between">
-                    <span>Subtotal</span>
-                    <span>{formatKES(subtotal)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Delivery Fee</span>
-                    <span>{formatKES(deliveryFee)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm font-extrabold text-stone-900 pt-1">
-                    <span>Total</span>
-                    <span>{formatKES(grandTotal)}</span>
+                    )}
                   </div>
                 </div>
-              </div>
-            )}
-
-            <form onSubmit={handleCheckout} className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <input
-                type="text"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Your full name"
-                className="rounded-2xl border border-stone-300 px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="Phone number (e.g. 07...)"
-                className="rounded-2xl border border-stone-300 px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                value={deliveryZone}
-                onChange={(e) => setDeliveryZone(e.target.value)}
-                placeholder="Delivery area / estate"
-                className="rounded-2xl border border-stone-300 px-3.5 py-2.5 text-sm"
-              />
-              <select
-                value={deliverySlot}
-                onChange={(e) => setDeliverySlot(e.target.value)}
-                className="rounded-2xl border border-stone-300 px-3.5 py-2.5 text-sm bg-white"
-              >
-                <option value="Morning (8am - 12pm)">Morning (8am - 12pm)</option>
-                <option value="Afternoon (12pm - 4pm)">Afternoon (12pm - 4pm)</option>
-                <option value="Evening (4pm - 8pm)">Evening (4pm - 8pm)</option>
-              </select>
-              <select
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                className="rounded-2xl border border-stone-300 px-3.5 py-2.5 text-sm bg-white sm:col-span-2"
-              >
-                <option value="pay_on_delivery">Pay on Delivery</option>
-                <option value="mpesa_or_card">Online / M-Pesa / Card</option>
-              </select>
-              <button
-                type="submit"
-                disabled={placingOrder}
-                className="sm:col-span-2 py-3 rounded-2xl bg-gradient-to-r from-stone-900 to-emerald-900 text-white text-sm font-bold shadow hover:opacity-95 disabled:opacity-50"
-              >
-                {placingOrder ? 'Placing Order...' : 'Place Order'}
-              </button>
-              {checkoutMessage ? (
-                <p className="sm:col-span-2 text-sm font-semibold text-emerald-700">
-                  {checkoutMessage}
-                </p>
-              ) : null}
-            </form>
-          </section>
-        )}
-                  {activeSection === 'account' && (
-          <section className="rounded-3xl bg-white border border-violet-100 shadow-lg p-5 sm:p-6 max-w-lg mx-auto space-y-4 animate-fade-up">
-            {session?.user ? (
-              <div className="space-y-4">
-                <div className="rounded-2xl bg-gradient-to-r from-violet-50 to-indigo-50 p-4 border border-violet-100">
-                  <p className="text-xs uppercase font-bold text-violet-700">Active Member</p>
-                  <p className="text-base font-extrabold text-stone-900 mt-0.5">
-                    {sanitizeText(session.user.user_metadata?.full_name || 'Customer')}
-                  </p>
-                  <p className="text-xs text-stone-600">{session.user.email}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="w-full py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition"
-                >
-                  Sign Out
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="flex gap-2 p-1 rounded-2xl bg-stone-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode('login');
-                      setAuthMessage('');
-                    }}
-                    className={`flex-1 py-2 rounded-xl text-sm font-bold transition ${
-                      authMode === 'login'
-                        ? 'bg-white text-violet-700 shadow-sm'
-                        : 'text-stone-600'
-                    }`}
-                  >
-                    Login
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMode('register');
-                      setAuthMessage('');
-                    }}
-                    className={`flex-1 py-2 rounded-xl text-sm font-bold transition ${
-                      authMode === 'register'
-                        ? 'bg-white text-violet-700 shadow-sm'
-                        : 'text-stone-600'
-                    }`}
-                  >
-                    Register
-                  </button>
-                </div>
-
-                <form onSubmit={handleAuthSubmit} className="space-y-3">
-                  {authMode === 'register' && (
-                    <input
-                      type="text"
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
-                      placeholder="Full name"
-                      className="w-full rounded-2xl border border-stone-300 px-4 py-2.5 text-sm"
-                    />
-                  )}
-                  <input
-                    type="email"
-                    value={authEmail}
-                    onChange={(e) => setAuthEmail(e.target.value)}
-                    placeholder="Email address"
-                    className="w-full rounded-2xl border border-stone-300 px-4 py-2.5 text-sm"
-                  />
-                  <input
-                    type="password"
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    placeholder="Password (min 6 characters)"
-                    className="w-full rounded-2xl border border-stone-300 px-4 py-2.5 text-sm"
-                  />
-                  <button
-                    type="submit"
-                    disabled={authBusy}
-                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-sm font-bold shadow hover:opacity-95 disabled:opacity-50"
-                  >
-                    {authBusy
-                      ? 'Please wait...'
-                      : authMode === 'register'
-                      ? 'Create Account'
-                      : 'Sign In'}
-                  </button>
-                </form>
-              </>
-            )}
-
-            {authMessage ? (
-              <p className="text-xs sm:text-sm font-semibold text-violet-700 text-center">
-                {authMessage}
-              </p>
-            ) : null}
-          </section>
-        )}
-                        <section className="rounded-3xl bg-white border border-amber-100 shadow-md p-5 sm:p-6 space-y-5 animate-fade-up">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-stone-900">Customer Reviews</h2>
-              <p className="text-xs text-stone-500">
-                See what shoppers say or leave your own rating
-              </p>
-            </div>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-              {reviews.length} review(s)
-            </span>
+              );
+            })}
           </div>
-
-          <form onSubmit={handleAddReview} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        )}
+      </section>
+      <section className="animate-fade-up rounded-3xl bg-white border border-blue-100 p-6 shadow-sm space-y-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-extrabold text-blue-950">
+              Customer Reviews
+            </h2>
+            <p className="text-xs text-slate-500">
+              See what shoppers say or leave your own rating
+            </p>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">
+            {reviews.length} review(s)
+          </span>
+        </div>
+                  <form onSubmit={handlePostReview} className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               type="text"
+              required
               value={reviewerName}
               onChange={(e) => setReviewerName(e.target.value)}
               placeholder="Your name"
-              className="rounded-2xl border border-stone-300 px-3.5 py-2 text-sm"
+              className="px-4 py-2.5 rounded-2xl bg-blue-50/60 border border-blue-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <select
               value={rating}
-              onChange={(e) => setRating(Number(e.target.value))}
-              className="rounded-2xl border border-stone-300 px-3.5 py-2 text-sm bg-white"
+              onChange={(e) => setRating(e.target.value)}
+              className="px-4 py-2.5 rounded-2xl bg-blue-50/60 border border-blue-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value={5}>★★★★★ (5 / 5)</option>
               <option value={4}>★★★★☆ (4 / 5)</option>
@@ -781,59 +302,67 @@ export default function HomePage() {
               <option value={2}>★★☆☆☆ (2 / 5)</option>
               <option value={1}>★☆☆☆☆ (1 / 5)</option>
             </select>
-            <button
-              type="submit"
-              disabled={postingReview}
-              className="rounded-2xl bg-gradient-to-r from-amber-500 to-rose-500 text-white text-sm font-bold py-2 px-4 shadow hover:opacity-95 disabled:opacity-50"
-            >
-              {postingReview ? 'Posting...' : 'Post Review'}
-            </button>
-            <textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Write your review..."
-              rows={2}
-              className="sm:col-span-3 rounded-2xl border border-stone-300 px-3.5 py-2 text-sm"
-            />
-            {reviewMessage ? (
-              <p className="sm:col-span-3 text-xs sm:text-sm font-semibold text-emerald-700">
-                {reviewMessage}
-              </p>
-            ) : null}
-          </form>
+          </div>
+                  <textarea
+            rows={2}
+            required
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="Write your review..."
+            className="w-full px-4 py-2.5 rounded-2xl bg-blue-50/60 border border-blue-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
 
-          {reviews.length === 0 ? (
-            <p className="text-sm text-stone-500">No reviews yet. Be the first to leave one!</p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {reviews.map((rev) => {
-                const stars = Math.min(5, Math.max(1, Number(rev?.rating) || 5));
-                return (
-                  <article
-                    key={rev.id}
-                    className="rounded-2xl bg-gradient-to-br from-amber-50/70 to-rose-50/60 border border-amber-200/70 p-4 space-y-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-bold text-sm text-stone-900">
-                        {sanitizeText(rev?.reviewer_name || 'Verified Buyer')}
-                      </p>
-                      <span className="text-xs font-bold text-amber-600">
-                        {'★'.repeat(stars)}
-                        {'☆'.repeat(5 - stars)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-stone-700 leading-relaxed">
-                      {sanitizeText(rev?.comment || '')}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
+          <button
+            type="submit"
+            disabled={submittingReview}
+            className="w-full py-3 rounded-2xl btn-blue-press font-bold text-sm"
+          >
+            {submittingReview ? 'Posting...' : 'Post Review'}
+          </button>
+
+          {reviewMsg && (
+            <p className="text-xs font-semibold text-blue-700">{reviewMsg}</p>
           )}
-        </section>
-                      </main>
-    </div>
+        </form>
+                        <div className="space-y-3 pt-2">
+          {reviews.map((rev) => (
+            <div
+              key={rev.id}
+              className="p-3.5 rounded-2xl bg-blue-50/60 border border-blue-100"
+            >
+              <div className="flex items-center justify-between">
+                <p className="font-bold text-blue-950 text-sm">
+                  {rev.reviewer_name}
+                </p>
+                <span className="text-xs font-bold text-amber-500">
+                  {'★'.repeat(rev.rating || 5)}
+                </span>
+              </div>
+              <p className="text-xs text-slate-700 mt-1">{rev.comment}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+                 {totalItems > 0 && (
+        <div className="fixed bottom-4 left-4 right-4 z-40 max-w-2xl mx-auto">
+          <Link
+            href="/checkout"
+            className="flex items-center justify-between px-5 py-3.5 rounded-2xl btn-blue-press shadow-xl"
+          >
+                          <div>
+              <p className="text-xs text-blue-100 font-medium">
+                {totalItems} item(s) selected
+              </p>
+              <p className="text-base font-extrabold">
+                Subtotal: KES {subtotal.toLocaleString()}
+              </p>
+            </div>
+            <span className="px-4 py-2 rounded-xl bg-white text-blue-700 font-extrabold text-xs sm:text-sm">
+              Proceed to Payments →
+            </span>
+          </Link>
+        </div>
+      )}
+                    </div>
   );
 }
-
-                            
