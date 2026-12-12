@@ -121,6 +121,15 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewNotice, setReviewNotice] = useState({ type: '', text: '' });
   const [toastMessage, setToastMessage] = useState('');
+     const [paymentDetails, setPaymentDetails] = useState({
+    recipient_name: 'Douglas Rukunga',
+    phone_number: '0722550361',
+    payment_method: 'M-Pesa / Send Money',
+    instructions: 'Send the total amount below, then enter your M-Pesa confirmation code above.',
+  });
+  const [savingPayment, setSavingPayment] = useState(false);
+  const [paymentNotice, setPaymentNotice] = useState({ type: '', text: '' });
+      
         useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
@@ -129,6 +138,8 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   const currentTimeLabel = now.toLocaleTimeString('en-KE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const user = session?.user || null;
   const userEmail = user?.email?.toLowerCase() || '';
+    const isAdmin = ALLOWED_ADMINS.includes(userEmail);
+      
   const isNewUser = Boolean(
     user?.created_at && user?.last_sign_in_at && Math.abs(new Date(user.last_sign_in_at) - new Date(user.created_at)) < 15000
   );
@@ -197,12 +208,65 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       setLoadingReviews(false);
     }
   }, [supabaseUrl, supabaseKey, session]);
+  const fetchPaymentDetails = useCallback(async () => {
+    if (!supabaseUrl || !supabaseKey) return;
+    try {
+      const res = await fetch(`${supabaseUrl}/rest/v1/payment_settings?id=eq.1&select=*`, {
+        headers: { apikey: supabaseKey, Authorization: `Bearer ${session?.access_token || supabaseKey}` },
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows[0]) {
+          setPaymentDetails((prev) => ({ ...prev, ...rows[0] }));
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load payment settings:', err);
+    }
+  }, [supabaseUrl, supabaseKey, session]);
+
+  const handleSavePaymentDetails = async (e) => {
+    e.preventDefault();
+    if (!supabaseUrl || !supabaseKey || !session?.access_token || !isAdmin) return;
+    setSavingPayment(true);
+    setPaymentNotice({ type: '', text: '' });
+    try {
+      const res = await fetch(`${supabaseUrl}/rest/v1/payment_settings?id=eq.1`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: supabaseKey,
+          Authorization: `Bearer ${session.access_token}`,
+          Prefer: 'return=representation',
+        },
+        body: JSON.stringify({
+          recipient_name: paymentDetails.recipient_name.trim(),
+          phone_number: paymentDetails.phone_number.trim(),
+          payment_method: paymentDetails.payment_method.trim() || 'M-Pesa / Send Money',
+          instructions: paymentDetails.instructions.trim(),
+          updated_at: new Date().toISOString(),
+        }),
+      });
+      if (!res.ok) throw new Error((await res.text()) || 'Could not update payment details.');
+      const updated = await res.json();
+      if (Array.isArray(updated) && updated[0]) {
+        setPaymentDetails((prev) => ({ ...prev, ...updated[0] }));
+      }
+      setPaymentNotice({ type: 'success', text: 'Payment details updated live!' });
+      showToast('Payment details saved');
+    } catch (err) {
+      setPaymentNotice({ type: 'error', text: err.message || 'Save failed.' });
+    } finally {
+      setSavingPayment(false);
+    }
+  };
 
   useEffect(() => {
     fetchProducts();
     fetchReviews();
-  }, [fetchProducts, fetchReviews]);
-
+    fetchPaymentDetails();
+  }, [fetchProducts, fetchReviews, fetchPaymentDetails]);
+      
   useEffect(() => {
     if (session?.access_token && user?.id) fetchMyOrders();
     else setMyOrders([]);
@@ -621,6 +685,80 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
                     placeholder="M-Pesa reference code (optional)"
                     className="w-full border border-slate-200 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm outline-none"
                   />
+                                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1.5 text-slate-800">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-extrabold uppercase tracking-wide text-amber-800">
+                        Payment Details ({paymentDetails.payment_method})
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(paymentDetails.phone_number);
+                          showToast(`Copied ${paymentDetails.phone_number}`);
+                        }}
+                        className="active:scale-[0.95] transition bg-amber-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg"
+                      >
+                        Copy Number
+                      </button>
+                    </div>
+                    <p className="text-xs font-bold text-slate-900">
+                      Name: <span className="font-extrabold">{paymentDetails.recipient_name}</span>
+                    </p>
+                    <p className="text-xs font-bold text-slate-900">
+                      Phone Number: <span className="font-extrabold italic">{paymentDetails.phone_number}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-600">{paymentDetails.instructions}</p>
+                  </div>
+
+                  {isAdmin ? (
+                    <div className="bg-slate-50 border border-blue-200 rounded-xl p-3 space-y-2">
+                      <p className="text-[11px] font-extrabold uppercase text-blue-700">
+                        Admin: Edit Payment Details
+                      </p>
+                      <input
+                        type="text"
+                        value={paymentDetails.recipient_name}
+                        onChange={(e) => setPaymentDetails((p) => ({ ...p, recipient_name: e.target.value }))}
+                        placeholder="Recipient Name"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={paymentDetails.phone_number}
+                        onChange={(e) => setPaymentDetails((p) => ({ ...p, phone_number: e.target.value }))}
+                        placeholder="Phone / Till / Paybill Number"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white outline-none italic"
+                      />
+                      <input
+                        type="text"
+                        value={paymentDetails.payment_method}
+                        onChange={(e) => setPaymentDetails((p) => ({ ...p, payment_method: e.target.value }))}
+                        placeholder="Method (e.g. M-Pesa / Send Money)"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={paymentDetails.instructions}
+                        onChange={(e) => setPaymentDetails((p) => ({ ...p, instructions: e.target.value }))}
+                        placeholder="Payment instructions"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white outline-none"
+                      />
+                      {paymentNotice.text ? (
+                        <p className={`text-[11px] font-semibold ${paymentNotice.type === 'error' ? 'text-red-600' : 'text-emerald-700'}`}>
+                          {paymentNotice.text}
+                        </p>
+                      ) : null}
+                      <button
+                        type="button"
+                        disabled={savingPayment}
+                        onClick={handleSavePaymentDetails}
+                        className="active:scale-[0.97] transition w-full bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold py-2 rounded-lg text-xs"
+                      >
+                        {savingPayment ? 'Saving...' : 'Save Payment Details'}
+                      </button>
+                    </div>
+                  ) : null}
+                    
                   <div className="bg-blue-50/70 border border-blue-100 rounded-xl p-3 space-y-1">
                     <div className="flex justify-between text-slate-600">
                       <span>Subtotal</span>
