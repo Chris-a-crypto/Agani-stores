@@ -10,22 +10,19 @@ const DELIVERY_ZONES = [
 ];
 function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   return (
-    <div className="flex items-center gap-2 bg-gradient-to-r from-blue-50 to-sky-50 border border-blue-200/90 rounded-2xl px-2.5 py-1.5 shadow-xs">
-      <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-sky-400 flex items-center justify-center shrink-0 animate-bounce shadow-xs">
-        <svg viewBox="0 0 36 36" className="w-6 h-6" aria-hidden="true">
-          <circle cx="18" cy="19" r="11" fill="#FEF3C7" />
-          <circle cx="14.5" cy="17.5" r="1.6" fill="#0F172A" />
-          <circle cx="21.5" cy="17.5" r="1.6" fill="#0F172A" />
-          <circle cx="12.5" cy="20" r="1.4" fill="#FDA4AF" />
-          <circle cx="23.5" cy="20" r="1.4" fill="#FDA4AF" />
-          <path d="M14.5 22.2 Q18 25.5 21.5 22.2" fill="none" stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M27 11 Q30 8 32 11" fill="none" stroke="#FDE047" strokeWidth="2" strokeLinecap="round" />
+    <div className="flex items-center gap-2 bg-[#F7F7F7] border border-[#E5E7EB] rounded-full px-2.5 py-1">
+      <div className="w-7 h-7 rounded-full bg-[#121212] flex items-center justify-center shrink-0">
+        <svg viewBox="0 0 36 36" className="w-5 h-5" aria-hidden="true">
+          <circle cx="18" cy="19" r="10.5" fill="#FEF3C7" />
+          <circle cx="14.5" cy="17.5" r="1.6" fill="#121212" />
+          <circle cx="21.5" cy="17.5" r="1.6" fill="#121212" />
+          <path d="M14.5 22.2 Q18 25.2 21.5 22.2" fill="none" stroke="#121212" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       </div>
           <div className="leading-tight min-w-0">
-        <p className="text-[11px] font-extrabold text-blue-950 truncate">{isNewUser ? 'Welcome!' : 'Welcome back!'}</p>
-        <p className="text-[10px] font-semibold text-blue-700 tabular-nums">{currentTimeLabel}</p>
-        {userEmail ? <p className="text-[9px] text-slate-500 truncate max-w-[110px]">{userEmail}</p> : null}
+        <p className="text-[10px] font-bold text-[#121212] truncate">{isNewUser ? 'Welcome!' : 'Welcome back!'}</p>
+        <p className="text-[9px] font-medium text-[#6D7175] tabular-nums">{currentTimeLabel}</p>
+        {userEmail ? <p className="text-[9px] text-[#6D7175] truncate max-w-[105px]">{userEmail}</p> : null}
       </div>
     </div>
   );
@@ -35,31 +32,36 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   const [now, setNow] = useState(() => new Date());
-  const [session, setSession] = useState(null);
+  const [activeView, setActiveView] = useState('home');
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [pdpQty, setPdpQty] = useState(1);
+  const [openAccordion, setOpenAccordion] = useState('delivery');
+  const [searchOpen, setSearchOpen] = useState(false);
+      const [session, setSession] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState('login');
-      const [authEmail, setAuthEmail] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
-  const [products, setProducts] = useState([]);
+      const [products, setProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All');
-      const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState([]);
   const [showCartDrawer, setShowCartDrawer] = useState(false);
-  const [customerName, setCustomerName] = useState('');
+      const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [selectedZoneIdx, setSelectedZoneIdx] = useState(0);
   const [paymentRef, setPaymentRef] = useState('');
-      const [placingOrder, setPlacingOrder] = useState(false);
+  const [placingOrder, setPlacingOrder] = useState(false);
   const [orderNotice, setOrderNotice] = useState({ type: '', text: '' });
-  const [myOrders, setMyOrders] = useState([]);
+      const [myOrders, setMyOrders] = useState([]);
   const [loadingMyOrders, setLoadingMyOrders] = useState(false);
   const [showOrdersDrawer, setShowOrdersDrawer] = useState(false);
   const [reviews, setReviews] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(false);
-      const [reviewerName, setReviewerName] = useState('');
+  const [reviewerName, setReviewerName] = useState('');
   const [reviewItemName, setReviewItemName] = useState('');
   const [reviewItemFilter, setReviewItemFilter] = useState('All');
   const [rating, setRating] = useState(5);
@@ -101,28 +103,22 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       setLoadingProducts(false);
     }
   }, [supabaseUrl, supabaseKey, session, reviewItemName]);
-            const fetchMyOrders = useCallback(async () => {
-    if (!supabaseUrl || !supabaseKey || !session?.access_token || !user?.id) {
-      setMyOrders([]);
-      return;
-    }
+
+  const fetchMyOrders = useCallback(async () => {
+    if (!supabaseUrl || !supabaseKey || !session?.access_token || !user?.id) return setMyOrders([]);
     setLoadingMyOrders(true);
     try {
       const res = await fetch(`${supabaseUrl}/rest/v1/orders?user_id=eq.${encodeURIComponent(user.id)}&select=*&order=created_at.desc`, {
         headers: { apikey: supabaseKey, Authorization: `Bearer ${session.access_token}` },
       });
-      if (res.ok) {
-        const data = await res.json();
-        setMyOrders(Array.isArray(data) ? data : []);
-      }
+      if (res.ok) setMyOrders(Array.isArray(await res.json()) ? await res.json().catch(() => []) : []);
     } catch (err) {
       console.error('Failed to load order history:', err);
     } finally {
       setLoadingMyOrders(false);
     }
   }, [supabaseUrl, supabaseKey, session, user]);
-
-  const fetchReviews = useCallback(async () => {
+        const fetchReviews = useCallback(async () => {
     if (!supabaseUrl || !supabaseKey) return;
     setLoadingReviews(true);
     try {
@@ -149,7 +145,8 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
     if (session?.access_token && user?.id) fetchMyOrders();
     else setMyOrders([]);
   }, [session, user, fetchMyOrders]);
-          const handleAuthSubmit = async (e) => {
+                                    
+              const handleAuthSubmit = async (e) => {
     e.preventDefault();
     if (!supabaseUrl || !supabaseKey) return setAuthError('Missing Supabase configuration.');
     setAuthSubmitting(true);
@@ -187,22 +184,37 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
     setShowOrdersDrawer(false);
     showToast('Signed out');
   };
-  const handleAddToCart = (product) => {
+        const handleAddToCart = (product, qtyToAdd = 1) => {
+    const safeQty = Math.max(1, Number(qtyToAdd) || 1);
     setReviewItemName(product.name);
     setReviewItemFilter(product.name);
     setCart((prev) => {
       const existing = prev.find((item) => item.id === product.id);
-      if (existing) return prev.map((item) => (item.id === product.id ? { ...item, qty: (item.qty || 1) + 1 } : item));
-      return [...prev, { id: product.id, name: product.name, price: Number(product.price || 0), image_url: product.image_url || '', qty: 1 }];
+      if (existing) return prev.map((item) => (item.id === product.id ? { ...item, qty: (item.qty || 1) + safeQty } : item));
+      return [...prev, { id: product.id, name: product.name, price: Number(product.price || 0), image_url: product.image_url || '', qty: safeQty }];
     });
-    showToast(`Added ${product.name} to cart`);
+    showToast(`Added ${safeQty}x ${product.name} to cart`);
+  };
+
+  const updateCartQty = (id, delta) => {
+    setCart((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, qty: (item.qty || 1) + delta } : item)).filter((item) => (item.qty || 1) > 0)
+    );
+  };
+
+  const openProductDetail = (product) => {
+    setSelectedProduct(product);
+    setPdpQty(1);
+    setReviewItemName(product.name);
+    setActiveView('product');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const cartCount = cart.reduce((sum, item) => sum + (item.qty || 1), 0);
   const cartSubtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * (item.qty || 1), 0);
   const activeZone = DELIVERY_ZONES[selectedZoneIdx] || DELIVERY_ZONES[0];
   const orderTotal = cartSubtotal + (cart.length > 0 ? activeZone.fee : 0);
-        const handlePlaceOrder = async (e) => {
+      const handlePlaceOrder = async (e) => {
     e.preventDefault();
     if (!user || !session?.access_token) {
       setShowCartDrawer(false);
@@ -252,10 +264,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
     e.preventDefault();
     if (!supabaseUrl || !supabaseKey) return;
     const cleanName = (reviewerName || customerName || userEmail.split('@')[0] || '').trim();
-    if (!cleanName || !comment.trim()) {
-      setReviewNotice({ type: 'error', text: 'Please enter your name and review comment.' });
-      return;
-    }
+    if (!cleanName || !comment.trim()) return setReviewNotice({ type: 'error', text: 'Please enter your name and review comment.' });
     const chosenItem = (reviewItemName || cart[0]?.name || products[0]?.name || 'General Order').trim();
     setSubmittingReview(true);
     setReviewNotice({ type: '', text: '' });
@@ -296,325 +305,326 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
 
   const getOrderStatusBadge = (status) => {
     switch (status) {
-      case 'paid': return 'bg-blue-100 text-blue-800';
-      case 'mpesa_submitted': return 'bg-amber-100 text-amber-800';
-      case 'dispatched': return 'bg-orange-100 text-orange-800';
-      case 'delivered': return 'bg-emerald-100 text-emerald-800';
-      default: return 'bg-slate-100 text-slate-700';
+      case 'paid': return 'bg-sky-50 text-sky-900 border border-sky-200';
+      case 'mpesa_submitted': return 'bg-amber-50 text-amber-900 border border-amber-200';
+      case 'dispatched': return 'bg-orange-50 text-orange-900 border border-orange-200';
+      case 'delivered': return 'bg-emerald-50 text-emerald-900 border border-emerald-200';
+      default: return 'bg-[#F7F7F7] text-[#121212] border border-[#E5E7EB]';
     }
   };
-          return (
-    <div className="min-h-screen bg-gradient-to-b from-blue-50/70 via-slate-50 to-white text-slate-900 font-sans pb-16">
+            return (
+    <div className="min-h-screen bg-[#FFFFFF] text-[#121212] font-sans">
       {toastMessage ? (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-blue-950 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg">
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-[#121212] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg">
           {toastMessage}
         </div>
       ) : null}
 
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-blue-100 shadow-xs">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-          <a href="/" className="flex items-center gap-2 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-700 to-sky-500 text-white font-black text-base flex items-center justify-center shadow-xs">A</div>
-            <span className="text-sm sm:text-base font-black tracking-tight text-blue-950">
-              AGANI <span className="text-blue-600">STORE</span>
-            </span>
-          </a>
+      <div className="w-full bg-[#121212] text-white text-[11px] sm:text-xs text-center py-2 px-3 tracking-wide">
+        Fast Hub Delivery across Kenya • Pay conveniently via M-Pesa
+      </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
+      <header className="sticky top-0 z-30 bg-[#FFFFFF]/95 backdrop-blur-sm border-b border-[#E5E7EB]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-6">
+            <button onClick={() => { setActiveView('home'); setSelectedCategory('All'); }} className="active:scale-[0.97] transition text-base sm:text-lg font-bold tracking-[0.14em] text-[#121212] uppercase">
+              AGANI STORE
+            </button>
+            <nav className="hidden md:flex items-center gap-5 text-xs font-medium text-[#6D7175]">
+              {['All', 'Skincare', 'Supplements', 'Gadgets'].map((cat) => (
+                <button key={cat} onClick={() => { setSelectedCategory(cat); setActiveView(cat === 'All' ? 'home' : 'collection'); }} className={`active:scale-[0.97] transition hover:text-[#121212] ${selectedCategory === cat ? 'text-[#121212] underline underline-offset-4' : ''}`}>
+                  {cat === 'All' ? 'Shop All' : cat}
+                </button>
+              ))}
+              <a href="#reviews-section" className="hover:text-[#121212] transition">Reviews</a>
+            </nav>
+          </div>
+                        <div className="flex items-center gap-2">
+            <button onClick={() => setSearchOpen((s) => !s)} className="active:scale-[0.97] transition p-2 rounded-full border border-[#E5E7EB] hover:border-[#121212] text-[#121212]" aria-label="Search">🔍</button>
             {user ? (
               <>
-                <WelcomeCartoonBadge isNewUser={isNewUser} currentTimeLabel={currentTimeLabel} userEmail={userEmail} />
-                <button onClick={() => { fetchMyOrders(); setShowOrdersDrawer(true); }} className="text-[11px] sm:text-xs font-bold px-2.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition shrink-0">
-                  Orders ({myOrders.length})
-                </button>
-                <button onClick={handleSignOut} className="text-[11px] sm:text-xs font-bold px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0">
-                  Log Out
-                </button>
+                <div className="hidden sm:block"><WelcomeCartoonBadge isNewUser={isNewUser} currentTimeLabel={currentTimeLabel} userEmail={userEmail} /></div>
+                <button onClick={() => { fetchMyOrders(); setShowOrdersDrawer(true); }} className="active:scale-[0.97] transition text-xs font-medium px-3 py-2 rounded-full border border-[#E5E7EB] hover:border-[#121212]">Orders ({myOrders.length})</button>
+                <button onClick={handleSignOut} className="active:scale-[0.97] transition text-xs font-medium px-3 py-2 rounded-full bg-[#F7F7F7] hover:bg-[#E5E7EB]">Log Out</button>
               </>
             ) : (
-              <button onClick={() => { setAuthMode('login'); setAuthError(''); setShowAuthModal(true); }} className="text-xs font-bold px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition shrink-0">
-                Login / Register
-              </button>
+              <button onClick={() => { setAuthMode('login'); setAuthError(''); setShowAuthModal(true); }} className="active:scale-[0.97] transition text-xs font-medium px-3.5 py-2 rounded-full border border-[#E5E7EB] hover:border-[#121212]">Sign In</button>
             )}
-            <button onClick={() => setShowCartDrawer(true)} className="relative text-[11px] sm:text-xs font-extrabold px-3 py-2 rounded-xl bg-blue-950 hover:bg-blue-900 text-white transition shrink-0">
-              Cart ({cartCount})
-            </button>
+            <button onClick={() => setShowCartDrawer(true)} className="active:scale-[0.97] transition text-xs font-medium px-3.5 py-2 rounded-full bg-[#121212] text-white hover:opacity-90">Cart ({cartCount})</button>
           </div>
         </div>
+        {searchOpen ? (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-3">
+            <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search skincare, supplements, gadgets..." className="w-full border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3.5 py-2 text-sm outline-none" />
+          </div>
+        ) : null}
       </header>
-              <section className="max-w-6xl mx-auto px-3 sm:px-6 pt-4 pb-2">
-        <div className="bg-gradient-to-r from-blue-700 via-blue-600 to-sky-500 rounded-2xl p-4 sm:p-6 text-white shadow-md">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <span className="inline-block bg-white/15 text-white text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5">
-                Fast Hub Delivery • Inside Nairobi KES 150 • Outside KES 300
-              </span>
-              <h1 className="text-lg sm:text-2xl font-black tracking-tight">Authentic Skincare & Wellness Essentials</h1>
-              <p className="text-xs sm:text-sm text-blue-100 mt-0.5">Browse side by side, add to cart, and track your orders anytime.</p>
+                      {activeView === 'checkout' ? (
+        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+          <button onClick={() => setActiveView('home')} className="active:scale-[0.97] transition text-xs font-medium text-[#6D7175] hover:text-[#121212] mb-6 inline-block">← Continue Shopping</button>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <form onSubmit={handlePlaceOrder} className="lg:col-span-7 space-y-4 bg-[#FFFFFF] border border-[#E5E7EB] rounded-xl p-5 sm:p-6">
+              <h1 className="text-xl font-semibold tracking-tight">Delivery & M-Pesa Checkout</h1>
+              <input type="text" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Full name" className="w-full border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3.5 py-2.5 text-sm outline-none" />
+              <input type="tel" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="Phone (e.g. 0712345678)" className="w-full border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3.5 py-2.5 text-sm outline-none" />
+              <select value={selectedZoneIdx} onChange={(e) => setSelectedZoneIdx(Number(e.target.value))} className="w-full border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3.5 py-2.5 text-sm bg-white outline-none">
+                {DELIVERY_ZONES.map((z, idx) => <option key={z.area} value={idx}>{z.area} ({z.hub}) — KES {z.fee}</option>)}
+              </select>
+              <div className="bg-[#F7F7F7] border border-[#E5E7EB] rounded-lg p-3.5 text-xs text-[#6D7175] space-y-1">
+                <p className="font-semibold text-[#121212]">M-Pesa Payment Instructions</p>
+                <p>Pay via M-Pesa to your store Till/Paybill using your phone number, then enter the M-Pesa confirmation code below (optional).</p>
+              </div>
+              <input type="text" value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} placeholder="M-Pesa code (optional)" className="w-full border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3.5 py-2.5 text-sm outline-none" />
+              {orderNotice.text ? <p className={`text-xs font-medium ${orderNotice.type === 'error' ? 'text-red-600' : 'text-emerald-700'}`}>{orderNotice.text}</p> : null}
+              {user ? (
+                <button type="submit" disabled={placingOrder || cart.length === 0} className="active:scale-[0.97] transition w-full bg-[#121212] text-white disabled:opacity-50 py-3 rounded-lg text-sm font-medium">{placingOrder ? 'Placing Order...' : 'Complete Order'}</button>
+              ) : (
+                <button type="button" onClick={() => { setAuthMode('login'); setShowAuthModal(true); }} className="active:scale-[0.97] transition w-full bg-[#121212] text-white py-3 rounded-lg text-sm font-medium">Sign In to Complete Order</button>
+              )}
+            </form>
+            <aside className="lg:col-span-5 bg-[#F7F7F7] border border-[#E5E7EB] rounded-xl p-5 sm:p-6 h-fit lg:sticky lg:top-24 space-y-4">
+              <h2 className="text-base font-semibold">Order Summary</h2>
+              {cart.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-3 text-xs border-b border-[#E5E7EB] pb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img src={item.image_url || '/placeholder.png'} alt={item.name} className="w-11 h-11 rounded object-cover bg-[#F5F5F5] shrink-0" />
+                    <span className="truncate font-medium">{item.qty}x {item.name}</span>
+                  </div>
+                  <span className="font-semibold shrink-0">KES {Number(item.price * item.qty).toLocaleString()}</span>
+                </div>
+              ))}
+              <div className="space-y-1.5 text-xs">
+                <div className="flex justify-between text-[#6D7175]"><span>Items Subtotal</span><span>KES {cartSubtotal.toLocaleString()}</span></div>
+                <div className="flex justify-between text-[#6D7175]"><span>Delivery ({activeZone.hub})</span><span>KES {cart.length > 0 ? activeZone.fee : 0}</span></div>
+                <div className="flex justify-between text-base font-bold text-[#121212] pt-2 border-t border-[#E5E7EB]"><span>Total</span><span>KES {orderTotal.toLocaleString()}</span></div>
+              </div>
+            </aside>
+          </div>
+        </main>
+      ) : activeView === 'product' && selectedProduct ? (
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+          <button onClick={() => setActiveView('home')} className="active:scale-[0.97] transition text-xs font-medium text-[#6D7175] hover:text-[#121212] mb-6 inline-block">← Back to Shop</button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+            <div className="aspect-[4/5] rounded-xl bg-[#F5F5F5] overflow-hidden border border-[#E5E7EB]">
+              {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-xs text-[#6D7175]">No Photo</div>}
             </div>
-            <div className="w-full sm:w-64">
-              <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search products..." className="w-full rounded-xl bg-white text-slate-900 placeholder:text-slate-400 px-3.5 py-2 text-xs sm:text-sm font-medium shadow-xs focus:outline-none focus:ring-2 focus:ring-sky-200" />
-            </div>
-          </div>
-          <div className="flex items-center gap-2 overflow-x-auto pt-3.5 mt-3.5 border-t border-white/15">
-            {['All', 'Skincare', 'Supplements', 'Gadgets'].map((cat) => (
-              <button key={cat} onClick={() => setSelectedCategory(cat)} className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${selectedCategory === cat ? 'bg-white text-blue-700 shadow-xs' : 'bg-white/15 text-white hover:bg-white/25'}`}>
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <main className="max-w-6xl mx-auto px-3 sm:px-6 pt-4">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm sm:text-base font-black text-blue-950">Featured Products ({filteredProducts.length})</h2>
-          {user ? (
-            <button onClick={() => { fetchMyOrders(); setShowOrdersDrawer(true); }} className="text-xs font-bold text-blue-700 hover:text-blue-800 underline">
-              View Order History ({myOrders.length})
-            </button>
-          ) : null}
-        </div>
-        {loadingProducts && products.length === 0 ? (
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-            {[1, 2, 3, 4, 5, 6].map((n) => <div key={n} className="h-56 sm:h-64 rounded-xl bg-blue-100/60 animate-pulse border border-blue-100" />)}
-          </div>
-        ) : filteredProducts.length === 0 ? (
-          <div className="bg-white rounded-2xl p-8 text-center text-xs sm:text-sm text-slate-500 border border-blue-100">No products found matching your filter.</div>
-        ) : (
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-            {filteredProducts.map((product) => (
-              <div key={product.id} className="bg-white rounded-xl border border-blue-100 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition duration-200 overflow-hidden flex flex-col justify-between h-full">
+            <div className="space-y-4">
+              {selectedProduct.badge ? <span className="inline-block text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#F7F7F7] border border-[#E5E7EB]">{selectedProduct.badge}</span> : null}
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{selectedProduct.name}</h1>
+              <div className="flex items-center gap-3">
+                <span className="text-lg font-semibold">KES {Number(selectedProduct.price || 0).toLocaleString()}</span>
+                {selectedProduct.old_price ? <span className="text-sm text-[#6D7175] line-through">KES {Number(selectedProduct.old_price).toLocaleString()}</span> : null}
+              </div>
+              <div className="flex items-center gap-3 pt-2">
+                <div className="inline-flex items-center border border-[#E5E7EB] rounded-lg">
+                  <button type="button" onClick={() => setPdpQty((q) => Math.max(1, q - 1))} className="active:scale-[0.97] transition px-3 py-2 text-sm">-</button>
+                  <span className="px-3 text-sm font-medium">{pdpQty}</span>
+                  <button type="button" onClick={() => setPdpQty((q) => q + 1)} className="active:scale-[0.97] transition px-3 py-2 text-sm">+</button>
+                </div>
+                <button type="button" onClick={() => handleAddToCart(selectedProduct, pdpQty)} className="active:scale-[0.97] transition flex-1 bg-[#121212] text-white py-2.5 px-5 rounded-lg text-sm font-medium">Add to Cart</button>
+              </div>
+              <div className="border-t border-[#E5E7EB] pt-3 divide-y divide-[#E5E7EB] text-xs">
                 <div>
-                  <div className="relative w-full h-28 sm:h-40 bg-blue-50/50 flex items-center justify-center overflow-hidden">
-                    {product.image_url ? <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" /> : <span className="text-[10px] font-bold text-slate-400">No Photo</span>}
-                    {product.badge ? <span className="absolute top-1.5 left-1.5 bg-blue-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-md uppercase shadow-2xs">{product.badge}</span> : null}
-                  </div>
-                  <div className="p-2 sm:p-3">
-                    <p className="text-[11px] sm:text-xs font-bold text-slate-900 line-clamp-2 min-h-[2rem] sm:min-h-[2.25rem] leading-snug">{product.name}</p>
-                  </div>
-                </div>
-                <div className="px-2 pb-2.5 sm:px-3 sm:pb-3 pt-1.5 border-t border-slate-100 flex flex-col gap-1.5">
-                  <div>
-                    <p className="text-xs sm:text-sm font-black text-blue-700">KES {Number(product.price || 0).toLocaleString()}</p>
-                    {product.old_price ? <p className="text-[10px] text-slate-400 line-through">KES {Number(product.old_price).toLocaleString()}</p> : <p className="text-[10px] text-transparent select-none">0</p>}
-                  </div>
-                  <button onClick={() => handleAddToCart(product)} className="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-[10px] sm:text-xs font-bold py-1.5 sm:py-2 rounded-lg shadow-2xs transition">
-                    Add to Cart
+                  <button type="button" onClick={() => setOpenAccordion((a) => (a === 'delivery' ? '' : 'delivery'))} className="active:scale-[0.97] transition w-full py-3 flex items-center justify-between font-medium">
+                    <span>Delivery & Hub Dispatch</span><span>{openAccordion === 'delivery' ? '−' : '+'}</span>
                   </button>
+                  {openAccordion === 'delivery' ? <p className="pb-3 text-[#6D7175]">Inside Nairobi KES 150 and Outside Nairobi KES 300 via our dispatch hubs.</p> : null}
+                </div>
+                <div>
+                  <button type="button" onClick={() => setOpenAccordion((a) => (a === 'auth' ? '' : 'auth'))} className="active:scale-[0.97] transition w-full py-3 flex items-center justify-between font-medium">
+                    <span>Authenticity Guarantee</span><span>{openAccordion === 'auth' ? '−' : '+'}</span>
+                  </button>
+                  {openAccordion === 'auth' ? <p className="pb-3 text-[#6D7175]">100% genuine skincare and wellness stock sourced for Agani Store.</p> : null}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </main>
-                    {user ? (
-        <section className="max-w-6xl mx-auto px-3 sm:px-6 mt-8">
-          <div className="bg-white rounded-2xl border border-blue-100 p-4 sm:p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm sm:text-base font-black text-blue-950">Your Order History & Tracking</h2>
-                <p className="text-xs text-slate-500">Live status updates for orders placed under {userEmail}</p>
-              </div>
-              <button onClick={fetchMyOrders} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 transition">
-                {loadingMyOrders ? 'Refreshing...' : 'Refresh'}
-              </button>
             </div>
-            {loadingMyOrders && myOrders.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4">Loading your orders...</p>
-            ) : myOrders.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4">You have no orders yet. Add items to your cart to place your first order.</p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {myOrders.map((ord) => {
-                  const st = ord.payment_status || 'pending_mpesa';
-                  const ordItems = Array.isArray(ord.items) ? ord.items : [];
-                  return (
-                    <div key={ord.id} className="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3.5 space-y-2 text-xs">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="font-black text-slate-900">KES {Number(ord.total_amount || 0).toLocaleString()}</p>
-                          <p className="text-[11px] text-slate-500">{ord.delivery_area || 'Delivery'} • {ord.origin_hub || 'Hub'}</p>
-                        </div>
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${getOrderStatusBadge(st)}`}>{st.replace('_', ' ')}</span>
-                      </div>
-                      {ordItems.length > 0 ? (
-                        <ul className="space-y-0.5 text-[11px] text-slate-700 border-t border-slate-200/70 pt-2">
-                          {ordItems.map((it, idx) => <li key={idx} className="truncate"><span className="font-bold">{it.qty || 1}x</span> {it.name}</li>)}
-                        </ul>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
           </div>
-        </section>
-      ) : null}
+        </main>
+      ) : (
+                      <>
+          <section className="border-b border-[#E5E7EB] bg-[#F7F7F7]">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+              <div className="space-y-4">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#6D7175]">Inside Nairobi KES 150 • Outside KES 300</p>
+                <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#121212]">Authentic Skincare & Wellness Essentials</h1>
+                <p className="text-sm text-[#6D7175]">Editorial essentials with fast hub delivery and live order tracking.</p>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button onClick={() => { setSelectedCategory('All'); setActiveView('collection'); }} className="active:scale-[0.97] transition bg-[#121212] text-white text-xs sm:text-sm font-medium px-5 py-2.5 rounded-lg">Shop All Products</button>
+                  {['Skincare', 'Supplements', 'Gadgets'].map((cat) => (
+                    <button key={cat} onClick={() => { setSelectedCategory(cat); setActiveView('collection'); }} className="active:scale-[0.97] transition bg-white border border-[#E5E7EB] hover:border-[#121212] text-xs font-medium px-3.5 py-2 rounded-lg">{cat}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="aspect-[4/3] rounded-xl bg-[#F5F5F5] border border-[#E5E7EB] overflow-hidden flex items-center justify-center">
+                {products[0]?.image_url ? <img src={products[0].image_url} alt={products[0].name} className="w-full h-full object-cover" /> : <span className="text-xs text-[#6D7175]">Agani Store Collection</span>}
+              </div>
+            </div>
+          </section>
 
-      <section className="max-w-6xl mx-auto px-3 sm:px-6 mt-8">
-        <div className="bg-white rounded-2xl border border-blue-100 p-4 sm:p-5 shadow-xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <h2 className="text-sm sm:text-base font-black text-blue-950">Customer Reviews ({filteredReviews.length})</h2>
-              <p className="text-xs text-slate-500">Leave a review under a specific ordered item and filter by product.</p>
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-semibold tracking-tight">{selectedCategory === 'All' ? 'Featured Collection' : selectedCategory} ({filteredProducts.length})</h2>
+              {user ? <button onClick={() => { fetchMyOrders(); setShowOrdersDrawer(true); }} className="active:scale-[0.97] transition text-xs font-medium underline text-[#6D7175] hover:text-[#121212]">Order History ({myOrders.length})</button> : null}
             </div>
-            <select value={reviewItemFilter} onChange={(e) => setReviewItemFilter(e.target.value)} className="border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-blue-50 font-bold text-blue-950">
-              <option value="All">All Items</option>
-              {products.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
-            </select>
-          </div>
-          <form onSubmit={handleAddReview} className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
-            <input type="text" required value={reviewerName} onChange={(e) => setReviewerName(e.target.value)} placeholder="Your real name" className="border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-600" />
-            <select value={reviewItemName} onChange={(e) => { setReviewItemName(e.target.value); setReviewItemFilter(e.target.value); }} className="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:border-blue-600">
-              {products.length > 0 ? products.map((p) => <option key={p.id} value={p.name}>Item: {p.name}</option>) : <option value="General Order">Item: General Order</option>}
-            </select>
-            <select value={rating} onChange={(e) => setRating(e.target.value)} className="border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:border-blue-600">
-              <option value={5}>★★★★★ (5/5)</option>
-              <option value={4}>★★★★☆ (4/5)</option>
-              <option value={3}>★★★☆☆ (3/5)</option>
-            </select>
-            <input type="text" required value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a short review..." className="border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-600" />
-            <button type="submit" disabled={submittingReview} className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold py-2 px-4 rounded-xl text-xs transition">
-              {submittingReview ? 'Posting...' : 'Post Review'}
-            </button>
-          </form>
-          {reviewNotice.text ? <p className={`text-xs font-semibold ${reviewNotice.type === 'error' ? 'text-red-600' : 'text-emerald-700'}`}>{reviewNotice.text}</p> : null}
-          {loadingReviews && reviews.length === 0 ? (
-            <p className="text-xs text-slate-500">Loading reviews...</p>
-          ) : filteredReviews.length === 0 ? (
-            <p className="text-xs text-slate-500">No reviews for this item yet. Be the first to leave one.</p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {filteredReviews.map((rev, i) => {
-                const displayItem = rev.product_name || (String(rev.comment || '').match(/^\[Item:\s*([^\]]+)\]/)?.[1]) || '';
-                const cleanComment = String(rev.comment || '').replace(/^\[Item:\s*[^\]]+\]\s*/, '');
-                return (
-                  <div key={rev.id || i} className="rounded-xl border border-slate-200/80 bg-blue-50/30 p-3 space-y-1 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-900">{rev.reviewer_name || rev.customer_name || 'Verified Buyer'}</span>
-                      <span className="text-amber-500 font-bold">{'★'.repeat(Number(rev.rating) || 5)}</span>
-                    </div>
-                    {displayItem ? <p className="text-[10px] font-bold text-blue-700">Item: {displayItem}</p> : null}
-                    <p className="text-slate-600">{cleanComment}</p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-                    {showOrdersDrawer ? (
-        <div className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-2xs flex justify-end">
-          <div className="bg-white w-full max-w-md h-full overflow-y-auto p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-base font-black text-blue-950">My Order History</h3>
-                <p className="text-xs text-slate-500">{userEmail}</p>
-              </div>
-              <button onClick={() => setShowOrdersDrawer(false)} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">Close</button>
-            </div>
-            {myOrders.length === 0 ? (
-              <p className="text-xs text-slate-500 py-8 text-center">No past orders found for your account yet.</p>
+            {loadingProducts && products.length === 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">{[1, 2, 3, 4].map((n) => <div key={n} className="aspect-[4/5] rounded-lg bg-[#F5F5F5] animate-pulse" />)}</div>
             ) : (
-              <div className="space-y-3">
-                {myOrders.map((ord) => {
-                  const st = ord.payment_status || 'pending_mpesa';
-                  return (
-                    <div key={ord.id} className="border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-black text-blue-950">KES {Number(ord.total_amount || 0).toLocaleString()}</span>
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${getOrderStatusBadge(st)}`}>{st.replace('_', ' ')}</span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8">
+                {filteredProducts.map((product) => (
+                  <div key={product.id} className="group flex flex-col justify-between">
+                    <div>
+                      <div onClick={() => openProductDetail(product)} className="relative aspect-[4/5] rounded-lg bg-[#F5F5F5] overflow-hidden cursor-pointer mb-3">
+                        {product.image_url ? <img src={product.image_url} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" /> : <div className="w-full h-full flex items-center justify-center text-xs text-[#6D7175]">No Photo</div>}
+                        {product.badge ? <span className="absolute top-2.5 left-2.5 bg-white text-[#121212] border border-[#E5E7EB] text-[10px] font-medium px-2 py-0.5 rounded-full">{product.badge}</span> : null}
                       </div>
-                      <p className="text-slate-600">Zone: <span className="font-semibold">{ord.delivery_area}</span></p>
-                      <p className="text-slate-600">Hub: <span className="font-semibold">{ord.origin_hub || 'Main Hub'}</span></p>
+                      <button type="button" onClick={() => openProductDetail(product)} className="text-left text-sm font-medium text-[#121212] line-clamp-2 hover:underline">{product.name}</button>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-sm font-semibold text-[#121212]">KES {Number(product.price || 0).toLocaleString()}</span>
+                        {product.old_price ? <span className="text-xs text-[#6D7175] line-through">KES {Number(product.old_price).toLocaleString()}</span> : null}
+                      </div>
+                    </div>
+                    <button type="button" onClick={() => handleAddToCart(product)} className="active:scale-[0.97] transition mt-3 w-full py-2 px-3 rounded-lg border border-[#121212] text-xs font-medium text-[#121212] hover:bg-[#121212] hover:text-white">Add to Cart</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </main>
+
+          <section id="reviews-section" className="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
+            <div className="bg-[#F7F7F7] border border-[#E5E7EB] rounded-xl p-5 sm:p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-semibold">Customer Reviews ({filteredReviews.length})</h2>
+                  <p className="text-xs text-[#6D7175]">Post under a specific item and filter reviews by product.</p>
+                </div>
+                <select value={reviewItemFilter} onChange={(e) => setReviewItemFilter(e.target.value)} className="border border-[#E5E7EB] rounded-lg px-3 py-1.5 text-xs bg-white font-medium">
+                  <option value="All">All Items</option>
+                  {products.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
+                </select>
+              </div>
+              <form onSubmit={handleAddReview} className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
+                <input type="text" required value={reviewerName} onChange={(e) => setReviewerName(e.target.value)} placeholder="Your real name" className="border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3 py-2 bg-white outline-none" />
+                <select value={reviewItemName} onChange={(e) => { setReviewItemName(e.target.value); setReviewItemFilter(e.target.value); }} className="border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3 py-2 bg-white outline-none">
+                  {products.length > 0 ? products.map((p) => <option key={p.id} value={p.name}>Item: {p.name}</option>) : <option value="General Order">Item: General Order</option>}
+                </select>
+                <select value={rating} onChange={(e) => setRating(e.target.value)} className="border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3 py-2 bg-white outline-none">
+                  <option value={5}>★★★★★ (5/5)</option>
+                  <option value={4}>★★★★☆ (4/5)</option>
+                  <option value={3}>★★★☆☆ (3/5)</option>
+                </select>
+                <input type="text" required value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a short review..." className="border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3 py-2 bg-white outline-none" />
+                <button type="submit" disabled={submittingReview} className="active:scale-[0.97] transition bg-[#121212] text-white font-medium py-2 px-4 rounded-lg disabled:opacity-50">{submittingReview ? 'Posting...' : 'Post Review'}</button>
+              </form>
+              {reviewNotice.text ? <p className={`text-xs font-medium ${reviewNotice.type === 'error' ? 'text-red-600' : 'text-emerald-700'}`}>{reviewNotice.text}</p> : null}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {filteredReviews.map((rev, i) => {
+                  const displayItem = rev.product_name || (String(rev.comment || '').match(/^\[Item:\s*([^\]]+)\]/)?.[1]) || '';
+                  const cleanComment = String(rev.comment || '').replace(/^\[Item:\s*[^\]]+\]\s*/, '');
+                  return (
+                    <div key={rev.id || i} className="rounded-lg border border-[#E5E7EB] bg-white p-3.5 space-y-1 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-[#121212]">{rev.reviewer_name || rev.customer_name || 'Verified Buyer'}</span>
+                        <span className="text-amber-500">{'★'.repeat(Number(rev.rating) || 5)}</span>
+                      </div>
+                      {displayItem ? <p className="text-[11px] font-medium text-[#6D7175]">Item: {displayItem}</p> : null}
+                      <p className="text-[#6D7175]">{cleanComment}</p>
                     </div>
                   );
                 })}
               </div>
-            )}
+            </div>
+          </section>
+        </>
+      )}
+
+      <footer className="border-t border-[#E5E7EB] bg-[#F7F7F7] py-10 px-4 sm:px-6 text-xs text-[#6D7175]">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div><p className="font-semibold text-[#121212] mb-2">Shop</p><p>Skincare, Supplements & Gadgets</p></div>
+          <div><p className="font-semibold text-[#121212] mb-2">Delivery Hubs</p><p>Inside Nairobi KES 150 • Outside Nairobi KES 300</p></div>
+          <div><p className="font-semibold text-[#121212] mb-2">Customer Support</p><p>M-Pesa & Order Tracking • made by Kobiatechnologies®.</p></div>
+        </div>
+      </footer>
+
+      {showOrdersDrawer ? (
+        <div className="fixed inset-0 z-40 bg-black/40 flex justify-end">
+          <div className="bg-white w-full max-w-md h-full overflow-y-auto p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+              <div><h3 className="text-base font-semibold">My Order History</h3><p className="text-xs text-[#6D7175]">{userEmail}</p></div>
+              <button onClick={() => setShowOrdersDrawer(false)} className="active:scale-[0.97] transition text-xs font-medium px-3 py-1.5 rounded-lg border border-[#E5E7EB]">Close</button>
+            </div>
+            {myOrders.map((ord) => {
+              const st = ord.payment_status || 'pending_mpesa';
+              const ordItems = Array.isArray(ord.items) ? ord.items : [];
+              return (
+                <div key={ord.id} className="border border-[#E5E7EB] rounded-lg p-3.5 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">KES {Number(ord.total_amount || 0).toLocaleString()}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium uppercase ${getOrderStatusBadge(st)}`}>{st.replace('_', ' ')}</span>
+                  </div>
+                  <p className="text-[#6D7175]">Zone: <span className="font-medium text-[#121212]">{ord.delivery_area}</span></p>
+                  {ordItems.map((it, idx) => <p key={idx} className="text-[#6D7175]">{it.qty || 1}x {it.name}</p>)}
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : null}
 
       {showCartDrawer ? (
-        <div className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-2xs flex justify-end">
-          <div className="bg-white w-full max-w-md h-full overflow-y-auto p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-black text-blue-950">Cart & Checkout ({cartCount})</h3>
-              <button onClick={() => setShowCartDrawer(false)} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">Close</button>
-            </div>
-            {cart.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4 text-center">Your cart is empty.</p>
-            ) : (
-              <div className="space-y-2">
-                {cart.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between gap-2 border border-slate-100 rounded-xl p-2.5 text-xs">
+        <div className="fixed inset-0 z-40 bg-black/40 flex justify-end">
+          <div className="bg-white w-full max-w-md h-full overflow-y-auto p-5 flex flex-col justify-between space-y-4">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+                <h3 className="text-base font-semibold">Cart ({cartCount})</h3>
+                <button onClick={() => setShowCartDrawer(false)} className="active:scale-[0.97] transition text-xs font-medium px-3 py-1.5 rounded-lg border border-[#E5E7EB]">Close</button>
+              </div>
+              {cart.length === 0 ? <p className="text-xs text-[#6D7175] py-6 text-center">Your cart is empty.</p> : cart.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-2 border border-[#E5E7EB] rounded-lg p-2.5 text-xs">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {item.image_url ? <img src={item.image_url} alt={item.name} className="w-11 h-11 rounded object-cover bg-[#F5F5F5] shrink-0" /> : null}
                     <div className="min-w-0">
-                      <p className="font-bold text-slate-900 truncate">{item.name}</p>
-                      <p className="text-blue-700 font-semibold">{item.qty}x • KES {Number(item.price * item.qty).toLocaleString()}</p>
+                      <p className="font-medium truncate">{item.name}</p>
+                      <p className="text-[#6D7175]">KES {Number(item.price * item.qty).toLocaleString()}</p>
                     </div>
-                    <button onClick={() => setCart((prev) => prev.filter((c) => c.id !== item.id))} className="text-[11px] font-bold text-red-600 hover:underline shrink-0">Remove</button>
                   </div>
-                ))}
-              </div>
-            )}
-            <form onSubmit={handlePlaceOrder} className="space-y-2.5 border-t border-slate-100 pt-3 text-xs">
-              <input type="text" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Full name" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-              <input type="tel" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="Phone (e.g. 0712345678)" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-              <select value={selectedZoneIdx} onChange={(e) => setSelectedZoneIdx(Number(e.target.value))} className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">
-                {DELIVERY_ZONES.map((z, idx) => <option key={z.area} value={idx}>{z.area} — KES {z.fee}</option>)}
-              </select>
-              <input type="text" value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} placeholder="M-Pesa code (optional)" className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
-              <div className="bg-blue-50 rounded-xl p-2.5 space-y-1">
-                <div className="flex justify-between"><span>Items Subtotal:</span><span className="font-bold">KES {cartSubtotal.toLocaleString()}</span></div>
-                <div className="flex justify-between"><span>Delivery ({activeZone.hub}):</span><span className="font-bold">KES {cart.length > 0 ? activeZone.fee : 0}</span></div>
-                <div className="flex justify-between text-sm font-black text-blue-950 border-t border-blue-100 pt-1"><span>Total:</span><span>KES {orderTotal.toLocaleString()}</span></div>
-              </div>
-              {orderNotice.text ? <p className={`text-xs font-semibold ${orderNotice.type === 'error' ? 'text-red-600' : 'text-emerald-700'}`}>{orderNotice.text}</p> : null}
-              {user ? (
-                <button type="submit" disabled={placingOrder || cart.length === 0} className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider">
-                  {placingOrder ? 'Placing Order...' : 'Place Order'}
-                </button>
-              ) : (
-                <button type="button" onClick={() => { setShowCartDrawer(false); setAuthMode('login'); setShowAuthModal(true); }} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider">
-                  Sign In to Place Order
-                </button>
-              )}
-            </form>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onClick={() => updateCartQty(item.id, -1)} className="active:scale-[0.97] transition w-6 h-6 rounded border border-[#E5E7EB]">-</button>
+                    <span className="text-xs font-medium px-1">{item.qty}</span>
+                    <button type="button" onClick={() => updateCartQty(item.id, 1)} className="active:scale-[0.97] transition w-6 h-6 rounded border border-[#E5E7EB]">+</button>
+                    <button type="button" onClick={() => setCart((prev) => prev.filter((c) => c.id !== item.id))} className="active:scale-[0.97] transition text-[11px] text-red-600 ml-1">Remove</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="border-t border-[#E5E7EB] pt-4 space-y-3 text-xs">
+              <div className="flex justify-between font-semibold text-sm"><span>Subtotal</span><span>KES {cartSubtotal.toLocaleString()}</span></div>
+              <button type="button" disabled={cart.length === 0} onClick={() => { setShowCartDrawer(false); setActiveView('checkout'); }} className="active:scale-[0.97] transition w-full bg-[#121212] text-white disabled:opacity-50 py-2.5 rounded-lg font-medium">Proceed to Checkout</button>
+            </div>
           </div>
         </div>
       ) : null}
 
       {showAuthModal && !user ? (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-blue-100 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-sm w-full p-6 border border-[#E5E7EB] space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-black text-blue-950">{authMode === 'login' ? 'Sign In to Agani Store' : 'Create Customer Account'}</h3>
-              <button onClick={() => setShowAuthModal(false)} className="text-xs font-bold text-slate-400 hover:text-slate-700">✕</button>
+              <h3 className="text-base font-semibold">{authMode === 'login' ? 'Sign In' : 'Create Account'}</h3>
+              <button onClick={() => setShowAuthModal(false)} className="active:scale-[0.97] transition text-xs text-[#6D7175]">✕</button>
             </div>
             <form onSubmit={handleAuthSubmit} className="space-y-3 text-xs">
-              <input type="email" required value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@example.com" className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600" />
-              <input type="password" required value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="Password" className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-600" />
-              {authError ? <p className="text-red-600 font-semibold bg-red-50 border border-red-200 rounded-xl p-2.5 text-center">{authError}</p> : null}
-              <button type="submit" disabled={authSubmitting} className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider">
-                {authSubmitting ? 'Please wait...' : authMode === 'login' ? 'Sign In' : 'Register Account'}
-              </button>
+              <input type="email" required value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@example.com" className="w-full border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3.5 py-2.5 text-sm outline-none" />
+              <input type="password" required value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="Password" className="w-full border border-[#E5E7EB] focus:border-[#121212] rounded-lg px-3.5 py-2.5 text-sm outline-none" />
+              {authError ? <p className="text-red-600 font-medium">{authError}</p> : null}
+              <button type="submit" disabled={authSubmitting} className="active:scale-[0.97] transition w-full bg-[#121212] text-white py-2.5 rounded-lg font-medium">{authSubmitting ? 'Please wait...' : authMode === 'login' ? 'Sign In' : 'Register Account'}</button>
             </form>
-            <div className="text-center text-xs text-slate-500">
-              {authMode === 'login' ? (
-                <button onClick={() => { setAuthMode('register'); setAuthError(''); }} className="font-bold text-blue-600 hover:underline">New customer? Create an account</button>
-              ) : (
-                <button onClick={() => { setAuthMode('login'); setAuthError(''); }} className="font-bold text-blue-600 hover:underline">Already have an account? Sign in</button>
-              )}
+            <div className="text-center text-xs text-[#6D7175]">
+              <button onClick={() => { setAuthMode((m) => (m === 'login' ? 'register' : 'login')); setAuthError(''); }} className="active:scale-[0.97] transition underline text-[#121212]">{authMode === 'login' ? 'New customer? Create an account' : 'Already have an account? Sign in'}</button>
             </div>
-            <footer className="pt-3 border-t border-slate-100 text-center text-[11px] text-slate-400">
-              made by Kobiatechnologies®.
-            </footer>
+            <footer className="pt-3 border-t border-[#E5E7EB] text-center text-[11px] text-[#6D7175]">made by Kobiatechnologies®.</footer>
           </div>
         </div>
       ) : null}
     </div>
   );
-                                    }
-                      
+                  }
+                  
