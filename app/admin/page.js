@@ -373,7 +373,7 @@ export default function AdminDashboard() {
                 autoComplete="email"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="chriskobia17@gmail.com"
+                placeholder="williamsamoei@gmail.com"
                 className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition"
               />
             </div>
