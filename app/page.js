@@ -8,7 +8,6 @@ const DELIVERY_ZONES = [
   { area: 'Inside Nairobi (Rongai / Kitengela / Mlolongo / Bypass)', hub: 'Nairobi CBD Hub', fee: 150 },
   { area: 'Outside Nairobi (Thika / Juja / Ruiru & Upcountry)', hub: 'Thika / Metro Hub', fee: 300 },
 ];
-
 function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   return (
     <div className="flex items-center gap-2 bg-white border border-blue-100 rounded-2xl px-2.5 py-1.5 shadow-sm min-w-0">
@@ -21,7 +20,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
           <path d="M14.5 22.5 Q18 25.5 21.5 22.5" fill="none" stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       </div>
-      <div className="leading-tight min-w-0">
+          <div className="leading-tight min-w-0">
         <p className="text-[11px] font-bold text-slate-900 truncate">{isNewUser ? 'Welcome!' : 'Welcome back!'}</p>
         <p className="text-[10px] font-semibold text-blue-600 tabular-nums">{currentTimeLabel}</p>
         {userEmail ? <p className="text-[10px] text-slate-500 truncate max-w-[130px]">{userEmail}</p> : null}
@@ -37,28 +36,24 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   const [activeView, setActiveView] = useState('home');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [pdpQty, setPdpQty] = useState(1);
-
-  const [session, setSession] = useState(null);
+      const [session, setSession] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
-
-  const [products, setProducts] = useState([]);
+      const [products, setProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [cart, setCart] = useState([]);
-      const [customerName, setCustomerName] = useState('');
+  const [cart, setCar  const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [selectedZoneIdx, setSelectedZoneIdx] = useState(0);
   const [paymentRef, setPaymentRef] = useState('');
   const [placingOrder, setPlacingOrder] = useState(false);
   const [orderNotice, setOrderNotice] = useState({ type: '', text: '' });
-
-  const [myOrders, setMyOrders] = useState([]);
+        const [myOrders, setMyOrders] = useState([]);
   const [loadingMyOrders, setLoadingMyOrders] = useState(false);
   const [reviews, setReviews] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(false);
@@ -85,8 +80,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
     setToastMessage(msg);
     setTimeout(() => setToastMessage((prev) => (prev === msg ? '' : prev)), 2600);
   }, []);
-
-  const fetchProducts = useCallback(async () => {
+        const fetchProducts = useCallback(async () => {
     if (!supabaseUrl || !supabaseKey) return;
     setLoadingProducts(true);
     try {
@@ -105,7 +99,8 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       setLoadingProducts(false);
     }
   }, [supabaseUrl, supabaseKey, session, reviewItemName]);
-      const fetchMyOrders = useCallback(async () => {
+
+  const fetchMyOrders = useCallback(async () => {
     if (!supabaseUrl || !supabaseKey || !session?.access_token || !user?.id) return setMyOrders([]);
     setLoadingMyOrders(true);
     try {
@@ -119,8 +114,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       setLoadingMyOrders(false);
     }
   }, [supabaseUrl, supabaseKey, session, user]);
-
-  const fetchReviews = useCallback(async () => {
+       const fetchReviews = useCallback(async () => {
     if (!supabaseUrl || !supabaseKey) return;
     setLoadingReviews(true);
     try {
@@ -147,7 +141,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
     if (session?.access_token && user?.id) fetchMyOrders();
     else setMyOrders([]);
   }, [session, user, fetchMyOrders]);
-        const handleAuthSubmit = async (e) => {
+      const handleAuthSubmit = async (e) => {
     e.preventDefault();
     if (!supabaseUrl || !supabaseKey) return setAuthError('Missing Supabase configuration.');
     setAuthSubmitting(true);
@@ -184,7 +178,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
     setMyOrders([]);
     showToast('Signed out');
   };
-      const handleAddToCart = (product, qtyToAdd = 1) => {
+          const handleAddToCart = (product, qtyToAdd = 1) => {
     const safeQty = Math.max(1, Number(qtyToAdd) || 1);
     setReviewItemName(product.name);
     setReviewItemFilter(product.name);
@@ -214,7 +208,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   const cartSubtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * (item.qty || 1), 0);
   const activeZone = DELIVERY_ZONES[selectedZoneIdx] || DELIVERY_ZONES[0];
   const orderTotal = cartSubtotal + (cart.length > 0 ? activeZone.fee : 0);
-                 const handlePlaceOrder = async (e) => {
+      const handlePlaceOrder = async (e) => {
     e.preventDefault();
     if (!user || !session?.access_token) {
       setAuthMode('login');
@@ -311,12 +305,12 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       default: return 'bg-slate-100 text-slate-800 border border-slate-200';
     }
   };
-      return (
+            return (
     <div className="min-h-screen bg-[#EAF2FF] text-slate-900 font-sans">
       {toastMessage ? <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg">{toastMessage}</div> : null}
 
       <div className="w-full bg-gradient-to-r from-red-700 via-emerald-700 to-red-700 text-amber-100 border-b-2 border-amber-300/80 py-3.5 px-3 text-center shadow-sm">
-        <p className="text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.2em] text-amber-200">🎄 Festive Holiday Edition • Inside Nairobi KES 150 • Outside KES 300 🎄</p>
+        <p className="text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.2em] text-amber-200">Festive Holiday Edition • Inside Nairobi KES 150 • Outside KES 300</p>
         <h2 className="text-xl sm:text-3xl font-black tracking-tight text-white mt-0.5 drop-shadow-xs">Welcome to agani Stores</h2>
       </div>
 
@@ -340,8 +334,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
           </div>
         </div>
       </header>
-
-      <main className="max-w-3xl mx-auto px-3 sm:px-5 py-4 space-y-5">
+                    <main className="max-w-3xl mx-auto px-3 sm:px-5 py-4 space-y-5">
         <div className="bg-white/90 border border-blue-100 rounded-2xl p-2.5 flex items-center justify-between gap-2 shadow-sm">
           <div className="flex items-center gap-2 shrink-0">
             <button type="button" onClick={() => { setActiveView('home'); setSelectedCategory('All'); }} className="active:scale-[0.96] transition w-9 h-9 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center justify-center">A</button>
@@ -373,7 +366,8 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
                   ))}
                 </div>
               ) : <p className="text-xs text-slate-500">Your cart is currently empty. Add items from Featured Products below.</p>}
-              <form onSubmit={handlePlaceOrder} className="space-y-3 text-xs">
+                                                                                                                                                                                                 
+                  <form onSubmit={handlePlaceOrder} className="space-y-3 text-xs">
                 <input type="text" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Full name" className="w-full border border-slate-200 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
                 <input type="tel" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="Phone (e.g. 0712345678)" className="w-full border border-slate-200 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
                 <select value={selectedZoneIdx} onChange={(e) => setSelectedZoneIdx(Number(e.target.value))} className="w-full border border-slate-200 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none">
@@ -405,7 +399,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
               <form onSubmit={handleAddReview} className="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
                 <input type="text" required value={reviewerName} onChange={(e) => setReviewerName(e.target.value)} placeholder="Your real name" className="border border-slate-200 focus:border-blue-600 rounded-xl px-3 py-2 bg-white outline-none" />
                 <select value={reviewItemName} onChange={(e) => { setReviewItemName(e.target.value); setReviewItemFilter(e.target.value); }} className="border border-slate-200 focus:border-blue-600 rounded-xl px-3 py-2 bg-white outline-none">{products.length > 0 ? products.map((p) => <option key={p.id} value={p.name}>Item: {p.name}</option>) : <option value="General Order">Item: General Order</option>}</select>
-                <select value={rating} onChange={(e) => setRating(e.target.value)} className="border border-slate-200 focus:border-blue-600 rounded-xl px-3 py-2 bg-white outline-none"><option value={5}>★★★★★ (5/5)</option><option value={4}>★★★★☆ (4/5)</option><option value={3}>★★★☆☆ (3/5)</option></select>
+                <select value={rating} onChange={(e) => setRating(e.target.value)} className="border border-slate-200 focus:border-blue-600 rounded-xl px-3 py-2 bg-white outline-none"><option value={5}>5 Stars (5/5)</option><option value={4}>4 Stars (4/5)</option><option value={3}>3 Stars (3/5)</option></select>
                 <input type="text" required value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Write a short review..." className="border border-slate-200 focus:border-blue-600 rounded-xl px-3 py-2 bg-white outline-none" />
                 <button type="submit" disabled={submittingReview} className="active:scale-[0.97] transition bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-2 px-3 rounded-xl">{submittingReview ? 'Posting...' : 'Post Review'}</button>
               </form>
@@ -463,8 +457,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
             </div>
           </section>
         )}
-
-        <section className="space-y-3">
+                  <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-base sm:text-lg font-extrabold text-slate-900">Featured Products ({filteredProducts.length})</h2>
             <button type="button" onClick={() => { if (!user) { setAuthMode('login'); setShowAuthModal(true); } else { fetchMyOrders(); document.getElementById('order-history-card')?.scrollIntoView({ behavior: 'smooth' }); } }} className="active:scale-[0.96] transition text-xs font-bold text-blue-700 underline">View Order History ({myOrders.length})</button>
@@ -501,4 +494,37 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
           </div>
           {myOrders.map((ord) => {
             const st = ord.payment_status || 'pending_mpesa';
-            return
+            return (
+              <div key={ord.id} className="border border-slate-100 rounded-xl p-3 bg-slate-50/60 flex items-center justify-between text-xs">
+                <div><p className="font-bold text-slate-900">KES {Number(ord.total_amount || 0).toLocaleString()}</p><p className="text-slate-500">{ord.delivery_area}</p></div>
+                <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${getOrderStatusBadge(st)}`}>{st.replace('_', ' ')}</span>
+              </div>
+            );
+          })}
+        </section>
+      </main>
+
+      {showAuthModal && !user ? (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 border border-blue-100 shadow-xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">{authMode === 'login' ? 'Sign In to Agani Store' : 'Create Account'}</h3>
+              <button type="button" onClick={() => setShowAuthModal(false)} className="active:scale-[0.96] transition text-xs text-slate-400 hover:text-slate-700 font-bold">✕</button>
+            </div>
+            <form onSubmit={handleAuthSubmit} className="space-y-3 text-xs">
+              <input type="email" required value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="you@example.com" className="w-full border border-slate-200 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+              <input type="password" required value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="Password" className="w-full border border-slate-200 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+              {authError ? <p className="text-red-600 font-semibold">{authError}</p> : null}
+              <button type="submit" disabled={authSubmitting} className="active:scale-[0.97] transition w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm">{authSubmitting ? 'Please wait...' : authMode === 'login' ? 'Sign In' : 'Register Account'}</button>
+            </form>
+            <div className="text-center text-xs text-slate-600">
+              <button type="button" onClick={() => { setAuthMode((m) => (m === 'login' ? 'register' : 'login')); setAuthError(''); }} className="active:scale-[0.96] transition underline font-semibold text-blue-700">{authMode === 'login' ? 'New customer? Create an account' : 'Already have an account? Sign in'}</button>
+            </div>
+            <footer className="pt-3 border-t border-slate-100 text-center text-[11px] font-medium text-slate-500">made by Kobiatechnologies®.</footer>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+          }
+          
