@@ -20,7 +20,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
           <path d="M14.5 22.5 Q18 25.5 21.5 22.5" fill="none" stroke="#0F172A" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       </div>
-          <div className="leading-tight min-w-0">
+      <div className="leading-tight min-w-0">
         <p className="text-[11px] font-bold text-slate-900 truncate">{isNewUser ? 'Welcome!' : 'Welcome back!'}</p>
         <p className="text-[10px] font-semibold text-blue-600 tabular-nums">{currentTimeLabel}</p>
         {userEmail ? <p className="text-[10px] text-slate-500 truncate max-w-[130px]">{userEmail}</p> : null}
@@ -36,7 +36,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   const [activeView, setActiveView] = useState('home');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [pdpQty, setPdpQty] = useState(1);
-      const [session, setSession] = useState(null);
+        const [session, setSession] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [authEmail, setAuthEmail] = useState('');
@@ -47,7 +47,8 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [cart, setCar  const [customerName, setCustomerName] = useState('');
+  const [cart, setCart] = useState([]);
+      const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [selectedZoneIdx, setSelectedZoneIdx] = useState(0);
   const [paymentRef, setPaymentRef] = useState('');
@@ -58,14 +59,14 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   const [reviews, setReviews] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(false);
   const [reviewerName, setReviewerName] = useState('');
-  const [reviewItemName, setReviewItemName] = useState('');
+      const [reviewItemName, setReviewItemName] = useState('');
   const [reviewItemFilter, setReviewItemFilter] = useState('All');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewNotice, setReviewNotice] = useState({ type: '', text: '' });
   const [toastMessage, setToastMessage] = useState('');
-      useEffect(() => {
+            useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
@@ -99,8 +100,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       setLoadingProducts(false);
     }
   }, [supabaseUrl, supabaseKey, session, reviewItemName]);
-
-  const fetchMyOrders = useCallback(async () => {
+        const fetchMyOrders = useCallback(async () => {
     if (!supabaseUrl || !supabaseKey || !session?.access_token || !user?.id) return setMyOrders([]);
     setLoadingMyOrders(true);
     try {
@@ -114,7 +114,8 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       setLoadingMyOrders(false);
     }
   }, [supabaseUrl, supabaseKey, session, user]);
-       const fetchReviews = useCallback(async () => {
+
+  const fetchReviews = useCallback(async () => {
     if (!supabaseUrl || !supabaseKey) return;
     setLoadingReviews(true);
     try {
@@ -131,8 +132,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       setLoadingReviews(false);
     }
   }, [supabaseUrl, supabaseKey, session]);
-
-  useEffect(() => {
+          useEffect(() => {
     fetchProducts();
     fetchReviews();
   }, [fetchProducts, fetchReviews]);
@@ -141,7 +141,8 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
     if (session?.access_token && user?.id) fetchMyOrders();
     else setMyOrders([]);
   }, [session, user, fetchMyOrders]);
-      const handleAuthSubmit = async (e) => {
+
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
     if (!supabaseUrl || !supabaseKey) return setAuthError('Missing Supabase configuration.');
     setAuthSubmitting(true);
@@ -178,7 +179,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
     setMyOrders([]);
     showToast('Signed out');
   };
-          const handleAddToCart = (product, qtyToAdd = 1) => {
+        const handleAddToCart = (product, qtyToAdd = 1) => {
     const safeQty = Math.max(1, Number(qtyToAdd) || 1);
     setReviewItemName(product.name);
     setReviewItemFilter(product.name);
@@ -208,7 +209,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
   const cartSubtotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * (item.qty || 1), 0);
   const activeZone = DELIVERY_ZONES[selectedZoneIdx] || DELIVERY_ZONES[0];
   const orderTotal = cartSubtotal + (cart.length > 0 ? activeZone.fee : 0);
-      const handlePlaceOrder = async (e) => {
+        const handlePlaceOrder = async (e) => {
     e.preventDefault();
     if (!user || !session?.access_token) {
       setAuthMode('login');
@@ -253,7 +254,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       setPlacingOrder(false);
     }
   };
-  const handleAddReview = async (e) => {
+          const handleAddReview = async (e) => {
     e.preventDefault();
     if (!supabaseUrl || !supabaseKey) return;
     const cleanName = (reviewerName || customerName || userEmail.split('@')[0] || '').trim();
@@ -305,7 +306,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       default: return 'bg-slate-100 text-slate-800 border border-slate-200';
     }
   };
-            return (
+        return (
     <div className="min-h-screen bg-[#EAF2FF] text-slate-900 font-sans">
       {toastMessage ? <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg">{toastMessage}</div> : null}
 
@@ -334,7 +335,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
           </div>
         </div>
       </header>
-                    <main className="max-w-3xl mx-auto px-3 sm:px-5 py-4 space-y-5">
+            <main className="max-w-3xl mx-auto px-3 sm:px-5 py-4 space-y-5">
         <div className="bg-white/90 border border-blue-100 rounded-2xl p-2.5 flex items-center justify-between gap-2 shadow-sm">
           <div className="flex items-center gap-2 shrink-0">
             <button type="button" onClick={() => { setActiveView('home'); setSelectedCategory('All'); }} className="active:scale-[0.96] transition w-9 h-9 rounded-xl bg-blue-600 text-white font-bold text-sm flex items-center justify-center">A</button>
@@ -366,8 +367,7 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
                   ))}
                 </div>
               ) : <p className="text-xs text-slate-500">Your cart is currently empty. Add items from Featured Products below.</p>}
-                                                                                                                                                                                                 
-                  <form onSubmit={handlePlaceOrder} className="space-y-3 text-xs">
+                    <form onSubmit={handlePlaceOrder} className="space-y-3 text-xs">
                 <input type="text" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Full name" className="w-full border border-slate-200 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
                 <input type="tel" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="Phone (e.g. 0712345678)" className="w-full border border-slate-200 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
                 <select value={selectedZoneIdx} onChange={(e) => setSelectedZoneIdx(Number(e.target.value))} className="w-full border border-slate-200 focus:border-blue-600 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none">
@@ -526,5 +526,6 @@ function WelcomeCartoonBadge({ isNewUser, currentTimeLabel, userEmail }) {
       ) : null}
     </div>
   );
-          }
-          
+                                                                 }
+            
+                                 
