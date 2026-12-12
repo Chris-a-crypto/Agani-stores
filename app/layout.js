@@ -1,6 +1,5 @@
 import './globals.css';
 import { CartProvider } from '@/context/CartContext';
-import Navbar from '@/components/Navbar';
 
 export const metadata = {
   title: 'Agani Stores | Skincare & Wellness',
