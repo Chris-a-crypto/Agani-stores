@@ -6,7 +6,8 @@ import { Antonio, Manrope } from 'next/font/google';
 const antonio = Antonio({ subsets: ['latin'], weight: '400', variable: '--font-antonio' });
 const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope' });
 
-const ALLOWED_ADMINS = ['chriskobia17@gmail.com'];
+const ALLOWED_ADMINS = ['chriskobia17@gmail.com',  'douglasrukunga2@gmail.com',
+  'aganiafrica@gmail.com',];
 
 const DELIVERY_ZONES = [
   { area: 'Inside Nairobi (CBD / Ngara / Westlands)', hub: 'Nairobi CBD Hub', fee: 150 },
