@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 
-const ALLOWED_ADMINS = ['chriskobia17@gmail.com'];
+const ALLOWED_ADMINS = ['chriskobia17@gmail.com','douglasrukunga2@gmail.com',
+  'aganiafrica@gmail.com',];
 
 async function compressImage(file, maxWidth = 900, quality = 0.78) {
   return new Promise((resolve, reject) => {
