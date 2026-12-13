@@ -609,7 +609,7 @@ function CanopyHero({ onShop }) {
         <canvas ref={petalsRef} className="la-petals" aria-hidden="true" />
         <div className={`la-ui ${shown ? 'on' : ''}`}>
           <section className="la-hero">
-            <h1>Elevate your daily routine with Agani Stores, your trusted destination for quality skincare, serums, scrubs, and wellness essentials. Enjoy clear pricing, verified customer reviews, effortless M-Pesa checkout, and reliable delivery designed to bring authentic self-care straight to your doorstep with confidence, convenience, and ease every single day.</h1>
+            <h1>Elevate your daily routine with Agani Stores</h1>
             <p>
               Skincare and wellness essentials.
               <br />
